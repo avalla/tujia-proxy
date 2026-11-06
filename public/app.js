@@ -73,10 +73,7 @@ async function boot() {
 async function loadCatalog(cityId) {
   $('catalog-note').textContent = 'Loading catalog…';
   try {
-    const res = await fetch('/api/v1/filters' + (cityId ? `?city=${encodeURIComponent(cityId)}` : ''));
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.message || 'HTTP ' + res.status);
-    catalog = body;
+    catalog = await fetchJson('/api/v1/filters' + (cityId ? `?city=${encodeURIComponent(cityId)}` : ''));
   } catch (err) {
     $('catalog-note').textContent = 'Could not load filter catalog: ' + err.message;
     return;
@@ -764,14 +761,11 @@ async function onSubmit(event) {
 }
 
 async function postSearch(body) {
-  const res = await fetch('/api/v1/search', {
+  return fetchJson('/api/v1/search', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.hint || data.message || `HTTP ${res.status}`);
-  return data;
 }
 
 /** Fetch the next page and append, rather than replacing what is on screen. */

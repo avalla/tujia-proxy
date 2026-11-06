@@ -7,10 +7,11 @@ import { isAnonymous, hasCookies } from './cookieJar';
 /**
  * Minting a Tujia session by driving the real mobile site once.
  *
- * Tujia's sessions are short-lived and its login is SMS-only to Chinese numbers, so
- * an anonymous session is the practical way to keep the proxy working — see CLAUDE.md.
- * This is the one implementation; `scripts/mint-session.ts` and the server's periodic
- * refresh both call it.
+ * Until 2026-11 an anonymous session was enough for everything. Tujia now refuses
+ * search on one (55004, on its own page too), so the session that works is a
+ * logged-in one, minted attended by `loginWithChrome()` — see CLAUDE.md. Anonymous minting
+ * stays for the taxonomy and in case Tujia relents. This is the one implementation;
+ * `scripts/mint-session.ts` and the server's periodic refresh both call it.
  */
 
 export interface MintResult {
@@ -32,8 +33,23 @@ function installChromium(): Promise<void> {
   });
 }
 
+/** Write a cookie set as `cookies.txt`. Returns whether it is a logged-in session. */
+export function writeJar(out: string, cookies: { name: string; value: string }[]): boolean {
+  const loggedIn = cookies.some((c) => c.name === 'tujia.com_PortalContext_UserToken');
+  writeFileSync(
+    out,
+    [
+      `# Minted ${new Date().toISOString()} — ${loggedIn ? 'logged in' : 'anonymous'}.`,
+      '# Real session data: gitignored, never commit it.',
+      ...cookies.map((c) => `${c.name}=${c.value}`),
+    ].join('\n') + '\n'
+  );
+  return loggedIn;
+}
+
 /**
- * Drive m.tujia.com once and write the session it hands back.
+ * Drive m.tujia.com once (anonymous, unattended) and write the session it hands back.
+ * A logged-in session cannot come from here — see `loginWithChrome()`.
  *
  * `wait` exists because the cookie set is only complete after Tujia's own JS has run
  * a search; a session dumped straight after `load` has three cookies instead of twelve.
@@ -86,16 +102,7 @@ export async function mintSession(
     const cookies = await ctx.cookies();
     if (!cookies.length) throw new Error('Tujia returned no cookies — did the page fail to load?');
 
-    const loggedIn = cookies.some((c) => c.name === 'tujia.com_PortalContext_UserToken');
-    writeFileSync(
-      out,
-      [
-        `# Minted ${new Date().toISOString()} — ${loggedIn ? 'logged in' : 'anonymous'}.`,
-        '# Real session data: gitignored, never commit it.',
-        ...cookies.map((c) => `${c.name}=${c.value}`),
-      ].join('\n') + '\n'
-    );
-
+    const loggedIn = writeJar(out, cookies);
     return { file: out, cookieCount: cookies.length, loggedIn, searchOk };
   } finally {
     await browser.close();
@@ -143,7 +150,8 @@ export function startSessionRefresh(intervalMs: number): { stop: () => void } {
       const r = await mintSession();
       console.log(
         `[session] refreshed (${reason}): ${r.cookieCount} cookies, ` +
-          `${r.loggedIn ? 'logged in' : 'anonymous'}${r.searchOk ? '' : ', WEAK — search XHR did not succeed'}`
+          `${r.loggedIn ? 'logged in' : 'anonymous'}` +
+          (r.searchOk ? '' : ' — Tujia refused its search; run "bun run session -- --login"')
       );
     } catch (err: any) {
       console.warn(`[session] refresh failed (${reason}): ${err.message} — keeping the current session`);

@@ -23,19 +23,26 @@ bun run dev
 
 Then open **http://localhost:3000**.
 
-Tujia's endpoints need a browser session, but **not a login** — the server mints one for
-itself at startup and refreshes it every 30 minutes, so `cookies.txt` stays valid without you
-touching it. `bun run session` does the same by hand when the server is not running.
-`cookies.txt` is gitignored; it is a real session, so keep it out of commits. `GET /api` tells
-you whether one was loaded and whether it is anonymous.
+Tujia's endpoints need a **logged-in** browser session. Since November 2026 Tujia refuses
+search on anonymous sessions, on its own site too. Sign in once:
 
-Set `TUJIA_SESSION_REFRESH_MINUTES=0` to turn the refresh off — worth doing if you keep a
-logged-in session by hand, though a logged-in session is never overwritten either way.
+```bash
+bun run session -- --login
+```
 
-A login only unlocks Tujia's member pricing (up to ~15% off). Without it, prices come back
-**masked** — Tujia sends `"1??"` rather than a number — so the UI shows the range that mask
-implies (¥100–199) and says so, instead of inventing a figure. `bun run session -- --login`
-opens a visible browser if you have a Chinese number to receive the SMS.
+A narrow Google Chrome window opens on Tujia's login page. It uses its own profile, so it can
+run alongside your usual Chrome. Sign in with a Chinese phone number and the SMS code. The
+session is saved into `cookies.txt` as soon as Tujia issues it, Chrome closes, and a test
+search confirms it works. It has to be your real Chrome, not a Playwright browser, because
+Tujia's login captcha rejects those. If several attempts fail in a row, wait ~15 minutes:
+Tujia throttles the captcha after repeated tries. The running server
+picks it up without a restart and never overwrites it. `cookies.txt` is gitignored; it is a
+real session, so keep it out of commits. `GET /api` tells you whether one was loaded and
+whether it is logged in.
+
+A login also unlocks Tujia's member pricing (up to ~15% off). On an anonymous session prices
+come back **masked**: Tujia sends `"1??"` rather than a number. The UI then shows the range the
+mask implies (¥100–199) and says so, instead of inventing a figure.
 
 ## The search form
 
@@ -159,9 +166,12 @@ requests, so dedupe by `id` when appending — the web UI does.
 
 ## Keeping it working
 
-Sessions expire after a few hours, and the server re-mints its own every 30 minutes. If search
-still returns `401 Tujia session expired`, run `bun run session`, or paste fresh cookies into
-`cookies.txt`. The file is re-read automatically, **no restart needed**.
+If search returns `401 Tujia session rejected`, the login has expired (or the session was never
+logged in): run `bun run session -- --login` again, or paste fresh cookies into `cookies.txt`.
+The file is re-read automatically, **no restart needed**.
+
+If the page says "The server is not responding", the proxy itself is down (or a CDN in front
+of it is answering with an error page). Start it with `bun run start`.
 
 Accepted formats: one `name=value` per line (`#` for comments), or a single pasted
 `Cookie: a=1; b=2` header line. Use `TUJIA_COOKIES_FILE` to point elsewhere.
@@ -185,7 +195,7 @@ Reference requests for both live endpoints are kept in `requests.http`.
 
 `Tujia API error 55999` ("system busy, try again later") is **never** a rate limit, despite
 how it reads. It means either a dead session or a desktop User-Agent hitting the mobile site.
-Run `bun run session` and try again; see CLAUDE.md for how that was pinned down.
+Run `bun run session -- --login` and try again; see CLAUDE.md for how that was pinned down.
 
 To refresh the filter catalogs after Tujia changes its taxonomy:
 

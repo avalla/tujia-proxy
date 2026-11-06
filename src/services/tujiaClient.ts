@@ -80,6 +80,10 @@ const base = (
   ...extra,
 });
 
+/** The UA every Tujia session must be minted and used under — see the header comment below. */
+export const MOBILE_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1';
+
 export class TujiaClient {
   private http: AxiosInstance;
 
@@ -94,8 +98,7 @@ export class TujiaClient {
         // took a bisect to find. Verified: one freshly minted session per variant,
         // desktop UA was the only one that failed. Origin, Sec-Fetch and
         // `act=keyword_search` are all harmless.
-        'User-Agent':
-          'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1',
+        'User-Agent': MOBILE_UA,
         Accept: 'application/json, text/plain, */*',
         'Content-Type': 'application/json;charset=UTF-8',
         Origin: 'https://m.tujia.com',
@@ -260,8 +263,9 @@ export class TujiaClient {
     if (data.errcode && data.errcode !== 0) {
       const err: any = new Error(`Tujia API error ${data.errcode}: ${data.errmsg}`);
       err.code = data.errcode;
-      // 55004 and friends mean the COOKIES constant above has expired.
-      err.status = data.errcode === 55004 ? 401 : 502;
+      // Both are the session being refused: 55004 is "not logged in" (every anonymous
+      // session since 2026-11), 55999 a dead session — the UA, its other cause, is fixed.
+      err.status = data.errcode === 55004 || data.errcode === 55999 ? 401 : 502;
       throw err;
     }
     return data;

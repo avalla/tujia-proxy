@@ -50,7 +50,8 @@ bun run dev              # express server + English UI, hot reload, :3000
 bun run start            # express server, no watch
 bun run build            # bundle to dist/ (--target=bun)
 
-bun run session          # mint a Tujia session into cookies.txt (anonymous; --login for a real one)
+bun run session -- --login   # sign in (SMS) in your real Chrome, save the session into cookies.txt — required since 2026-11
+bun run session          # anonymous session; Tujia no longer accepts these for search
 bun run catalog                       # regenerate every city's catalog from Tujia's live taxonomy
 bun run catalog -- --city shenzhen    # just one (id or slug; comma-separate for several)
 bun run mock             # run mapper against a fixture, prints HotelEn JSON
@@ -283,11 +284,25 @@ The scraper solves the same problem properly: `storage/tujia-state.json` (gitign
 
 So `Origin`, `Sec-Fetch-*` and the query-string parameters are all harmless; the UA is the whole story. The earlier suspects were ruled out first: `curl` on the page returns the SPA shell (not network), Playwright gets `errcode 0` from the same IP (not the IP or Tujia), changing IP via VPN changes nothing (not the IP again), and axios / curl / in-page fetch all succeed with browser cookies (not the client, TLS fingerprint or request shape).
 
-### No login required, and the server keeps its own session alive
+### A login is required (since 2026-11)
 
-`mintSession()` in `services/sessionMinter.ts` drives m.tujia.com once with Playwright and saves the session it is handed. That is enough for everything: search, `conditions/fetch`, and listing detail. Tujia's login is SMS-only and only reaches Chinese numbers, so this is the practical path. `bun run session` is the manual entry point; `bun run session -- --login` opens a visible browser if you do have a number.
+Until late October 2026 an anonymous session was enough for everything. **On 2026-11-06 Tujia started refusing search on anonymous sessions** with `55004 未登录或登录已过期` — verified in a clean Playwright iPhone context, where Tujia's *own* page got the same 55004 on its own `searchhouse` XHR and showed a login popup. So it is not our request shape, and re-minting an anonymous session cannot fix it. Everything below about anonymous sessions is history unless Tujia relents; re-check with a clean browser before assuming either way.
 
-What a login buys is **member pricing** — Tujia's "登录后解锁超低价 / 最高85折" strip, up to ~15% off.
+`bun run session -- --login` is the way in, via `loginWithChrome()` in `services/chromeLogin.ts`. It launches the **user's real Google Chrome** (`CHROME_PATH` to override) as a plain process, with its own profile in `storage/chrome-login`, and talks to it only through the DevTools port (9333). You sign in with the SMS code (Chinese numbers only). The script polls `Storage.getCookies` for `tujia.com_PortalContext_UserToken`, opens a results tab to complete the cookie set, writes `cookies.txt`, closes Chrome and runs one test search. It waits on the cookie, not a URL, gives up after 20 minutes, and leaves `cookies.txt` untouched on failure. Verified 2026-11-06: 16 cookies, test search 10 listings, real (unmasked) prices.
+
+Three traps on the way there, each found by capturing the passport XHRs:
+
+- **Playwright cannot log in.** The SMS step sits behind an Aliyun captcha (`请完成安全验证`) that answers `验证失败，请刷新` every time in a Playwright-launched browser. A plain Chrome process passes it.
+- **Client hints must match the iPhone UA.** `--user-agent` alone leaves Chrome sending `sec-ch-ua-mobile: ?0` / `sec-ch-ua-platform: "macOS"`, and `--disable-features=UserAgentClientHint` no longer works (Chrome 157). With the mismatch, `passportapi/captcha/sendSmsCode` fails with `55999`. The fix is `Emulation.setUserAgentOverride` with `userAgentMetadata: { mobile: true, platform: 'iOS' }` on the tab before it navigates. It uses only Emulation and Page, never `Runtime.enable`, which is what captchas probe for.
+- **Repeated failed attempts get throttled.** After several tries in a few minutes, `captcha/image` answers `55041` and the captcha never renders, so `sendSmsCode` goes out with an empty `aliyunCaptchaJson` and gets `55999`. Waiting ~15 minutes cleared it. The successful flow is `sendSmsCode` (with captcha token) → `h5/codeLogin` → `userID` + `userToken`.
+
+The no-automation fallback: log in on desktop Chrome with DevTools device mode set to iPhone, then copy the `cookie:` request header of a `searchhouse/bnb` XHR into `cookies.txt` as `Cookie: …`.
+
+How the error surfaces: `TujiaClient` maps both `55004` and `55999` to HTTP 401, and `routes/tujiaError.ts` (shared by search and detail) words the hint by session kind: "requires a logged-in session" on an anonymous jar, "logged-in session has expired" otherwise. The UI's `public/api.js` (`fetchJson`) turns a non-JSON reply, such as a CDN error page while the server is down, into a readable message. Before it existed, that case showed as `Unexpected token '<', "<!DOCTYPE "...`.
+
+A login also buys **member pricing** — Tujia's "登录后解锁超低价 / 最高85折" strip, up to ~15% off, and real figures instead of masked ones.
+
+`mintSession()` in `services/sessionMinter.ts` drives m.tujia.com once with Playwright and saves the session it is handed. The periodic refresh below still mints anonymous sessions when the jar is anonymous. That is harmless, and it logs that Tujia refused the search.
 
 Sessions expire after a few hours, so `startServer()` calls `startSessionRefresh()`: mint at startup, then every `TUJIA_SESSION_REFRESH_MINUTES` (default 30, `0` disables). Three guards, each there for a reason:
 

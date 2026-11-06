@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { TujiaClient } from '../services/tujiaClient';
 import { mapDetailToEnglish } from '../services/detailMapper';
 import { getCache, setCache } from '../middleware/cache';
-import { CONFIG } from '../config';
+import { sendTujiaError } from './tujiaError';
 
 const router = Router();
 const client = new TujiaClient();
@@ -47,21 +47,7 @@ router.get('/:id', async (req: Request, res: Response) => {
     setCache(cacheKey, hotel);
     res.json({ ...hotel, cached: false });
   } catch (err: any) {
-    const status = err.status || 502;
-    const missingSession = err.name === 'MissingCookiesError';
-    console.error('Detail error:', err.response?.data || err.message);
-    res.status(status).json({
-      error: missingSession
-        ? 'No Tujia session'
-        : status === 401
-          ? 'Tujia session expired'
-          : 'Tujia API error',
-      message: err.message,
-      ...(status === 401 &&
-        !missingSession && {
-          hint: `Refresh the cookies in ${CONFIG.COOKIES_FILE} — the saved session has expired.`,
-        }),
-    });
+    sendTujiaError(res, err, 'Detail');
   }
 });
 

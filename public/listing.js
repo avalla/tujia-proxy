@@ -53,9 +53,7 @@ async function load() {
   if (LANDMARK) q.set('landmark', LANDMARK);
   let d;
   try {
-    const res = await fetch(`/api/v1/hotel/${encodeURIComponent(ID)}?${q}`);
-    d = await res.json();
-    if (!res.ok) throw new Error(d.hint || d.message || `HTTP ${res.status}`);
+    d = await fetchJson(`/api/v1/hotel/${encodeURIComponent(ID)}?${q}`);
   } catch (err) {
     return fail('Could not load this listing', err.message);
   }

@@ -72,11 +72,13 @@ function load(): Map<string, string> {
     cache = null;
     throw new MissingCookiesError(file, 'The Tujia cookie file is empty.');
   }
-  // An anonymous session is fine — search, the taxonomy and listing detail all answer
-  // without a login. It only costs Tujia's member pricing, so this is a note, not a
-  // warning, and certainly not an error.
+  // A warning, not an error: since 2026-11 Tujia refuses search on an anonymous session,
+  // but the taxonomy may still answer, and Tujia may relent.
   if (!jar.has('tujia.com_PortalContext_UserToken')) {
-    console.log(`[tujia] ${file} is an anonymous session — public prices, no member discounts.`);
+    console.warn(
+      `[tujia] ${file} is an anonymous session — Tujia refuses search without a login. ` +
+        'Run "bun run session -- --login".'
+    );
   }
 
   cache = { mtimeMs: stat.mtimeMs, jar };

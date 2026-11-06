@@ -3,8 +3,8 @@ import { TujiaClient } from '../services/tujiaClient';
 import { mapToEnglish, mapContext } from '../services/mapper';
 import { SearchRequest, SearchResponse, HotelEn } from '../types';
 import { getCache, setCache } from '../middleware/cache';
-import { CONFIG } from '../config';
 import { findCity, CITIES, DEFAULT_CITY_ID, hasCatalog } from '../catalog';
+import { sendTujiaError } from './tujiaError';
 
 const router = Router();
 const client = new TujiaClient();
@@ -188,21 +188,7 @@ router.post('/', async (req: Request, res: Response) => {
     setCache(cacheKey, response);
     res.json(response);
   } catch (err: any) {
-    const status = err.status || 502;
-    const missingSession = err.name === 'MissingCookiesError';
-    console.error('Search error:', err.response?.data || err.message);
-    res.status(status).json({
-      error: missingSession
-        ? 'No Tujia session'
-        : status === 401
-          ? 'Tujia session expired'
-          : 'Tujia API error',
-      message: err.message,
-      ...(status === 401 &&
-        !missingSession && {
-          hint: `Refresh the cookies in ${CONFIG.COOKIES_FILE} — the saved session has expired.`,
-        }),
-    });
+    sendTujiaError(res, err, 'Search');
   }
 });
 

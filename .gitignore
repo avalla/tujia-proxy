@@ -19,3 +19,4 @@ test-*.sh
 # Captured API responses; these contain session ids and user data.
 temp.json
 response.json
+cookies.server.txt

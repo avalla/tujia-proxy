@@ -6,6 +6,11 @@
  *   bun run session                    # anonymous, headless
  *   bun run session -- --out /tmp/x    # somewhere else
  *
+ *   # for a headless server: sessions are bound to the IP that logged in
+ *   ssh -D 1080 -N <server> &
+ *   bun run session -- --login --proxy socks5://127.0.0.1:1080 --out cookies.server.txt
+ *   scp cookies.server.txt <server>:<project>/cookies.txt
+ *
  * Since 2026-11 Tujia refuses search on an anonymous session, so `--login` is the one
  * that keeps the site working: sign in with the SMS code (Chinese numbers only) and the
  * session is saved as soon as Tujia hands over its token. The server never overwrites
@@ -25,14 +30,17 @@ const arg = (flag: string, fallback: string): string => {
 
 const out = arg('--out', CONFIG.COOKIES_FILE);
 const cityId = arg('--city', '45');
+const proxy = arg('--proxy', '');
 
 if (args.includes('--login')) {
   console.log('[*] opening Chrome on Tujia — log in with your phone number and the SMS code.');
   console.log('    The session is saved by itself once you are in; Chrome then closes.');
-  const r = await loginWithChrome({ out, cityId });
+  if (proxy) console.log(`    Routed through ${proxy}: the session will only work from that IP.`);
+  const r = await loginWithChrome({ out, cityId, proxy: proxy || undefined });
   console.log(`[✓] wrote ${r.cookieCount} cookies to ${r.file} (logged in)`);
 
-  if (out === CONFIG.COOKIES_FILE) {
+  // A proxied session is bound to the proxy's IP, so testing it from here would fail.
+  if (out === CONFIG.COOKIES_FILE && !proxy) {
     const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
     try {
       const res = await new TujiaClient().search({ cityId, checkIn: day(7), checkOut: day(8) });

@@ -18,8 +18,7 @@ import { writeJar } from './sessionMinter';
  *  - `--user-agent` is the client's mobile UA: a session minted under a desktop UA is
  *    refused with 55999 when the client uses it.
  *  - The profile lives in `storage/chrome-login` (gitignored), separate from the user's
- *    own Chrome so it can run alongside it, and persistent so a later re-login may be
- *    one tap.
+ *    own Chrome so it can run alongside it. Its cookies are cleared on every run.
  */
 
 const CHROME =
@@ -70,7 +69,7 @@ async function connect(): Promise<{
 }
 
 export async function loginWithChrome(
-  opts: { out?: string; cityId?: string; timeoutMs?: number } = {}
+  opts: { out?: string; cityId?: string; timeoutMs?: number; proxy?: string } = {}
 ): Promise<{ file: string; cookieCount: number }> {
   const out = path.resolve(opts.out || CONFIG.COOKIES_FILE);
   const cityId = opts.cityId || '45';
@@ -81,6 +80,11 @@ export async function loginWithChrome(
       `--remote-debugging-port=${PORT}`,
       `--user-data-dir=${path.resolve('storage/chrome-login')}`,
       `--user-agent=${MOBILE_UA}`,
+      // A Tujia session only works from the IP it logged in from (measured: the same
+      // cookies give 10 listings here and 55999 on the server). To mint one for a
+      // headless server, route this Chrome through it: `ssh -D 1080 -N <server>` and
+      // `--proxy socks5://127.0.0.1:1080`.
+      ...(opts.proxy ? [`--proxy-server=${opts.proxy}`] : []),
       '--window-size=430,932',
       '--no-first-run',
       '--no-default-browser-check',
@@ -110,7 +114,15 @@ export async function loginWithChrome(
     },
     sessionId
   );
-  await cdp.send('Page.navigate', { url: 'https://m.tujia.com/login' }, sessionId);
+  // The profile persists, so it may hold an earlier login's token, possibly minted from
+  // another IP or long expired. Start clean so the wait below sees only this login.
+  await cdp.send('Storage.clearCookies');
+  // `/login` only redirects here.
+  await cdp.send(
+    'Page.navigate',
+    { url: 'https://m.tujia.com/passport/LoginPage?srcurl=https%3A%2F%2Fm.tujia.com%2F&srcLocalSite=goSite' },
+    sessionId
+  );
 
   const tujiaCookies = async (): Promise<CdpCookie[]> =>
     ((await cdp.send('Storage.getCookies')).cookies as CdpCookie[]).filter((c) => c.domain.endsWith('tujia.com'));

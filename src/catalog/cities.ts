@@ -752,6 +752,261 @@ export const CITIES: City[] = [
       },
     ],
   },
+  {
+    id: '33',
+    slug: 'xiamen',
+    name: 'Xiamen',
+    nameCn: '厦门',
+    pinyin: 'xiamen',
+    // 厦门国际会展中心 (5_5262)
+    lng: 118.19018,
+    lat: 24.473322,
+    landmarks: [
+      {
+        // CIFIT (the investment fair) and the Xiamen Stone Fair run here.
+        key: 'xicec',
+        name: 'Xiamen International Conference & Exhibition Center',
+        nameCn: '厦门国际会展中心',
+        value: '5_5262',
+        lng: 118.19018,
+        lat: 24.473322,
+      },
+      {
+        key: 'gaoqi-airport',
+        name: 'Xiamen Gaoqi Airport',
+        nameCn: '厦门高崎国际机场',
+        value: '2_78964',
+        lng: 118.14343,
+        lat: 24.545189,
+      },
+    ],
+    areas: [
+      {
+        name: 'Expo area',
+        nameCn: '会展片区',
+        tagline: 'near the expo',
+        station: '软件园二期',
+        why: 'Software Park II, on Line 2, is the closest metro stop to the exhibition centre, about 1.5 km away. Modern offices and apartments on the island\'s east side, near the Huandao Road seafront.',
+      },
+      {
+        name: 'Guanyinshan',
+        nameCn: '观音山',
+        tagline: 'seafront CBD',
+        station: '观音山',
+        why: 'A newer business district on the east coast with a beach promenade, hotels and restaurants, on Line 2 and about 3 km from the expo.',
+      },
+      {
+        name: 'Zhongshan Road',
+        nameCn: '中山路',
+        tagline: 'old town, Gulangyu',
+        station: '镇海路',
+        why: 'The old downtown: an arcaded shopping street, street food and Gulangyu island across the water, on Line 1. Best for sightseeing; the far side of the island from the expo.',
+      },
+      {
+        name: 'Jimei',
+        nameCn: '集美学村',
+        tagline: 'quieter, across the bay',
+        station: '集美学村',
+        why: 'Jimei School Village on the mainland: traditional campus buildings and lakes, calmer and often better value than the island, on Line 1.',
+      },
+    ],
+  },
+  {
+    id: '73',
+    slug: 'dongguan',
+    name: 'Dongguan',
+    nameCn: '东莞',
+    pinyin: 'dongguan',
+    // 国际展览中心 (商圈 8_810475), the Houjie exhibition centre
+    lng: 113.6628,
+    lat: 22.908443,
+    landmarks: [
+      {
+        // Home of the Famous Furniture Fair (3F) and other trade shows, in Houjie.
+        key: 'houjie-expo',
+        name: 'Guangdong Modern International Exhibition Center (Houjie)',
+        nameCn: '广东现代国际展览中心',
+        value: '8_810475',
+        lng: 113.6628,
+        lat: 22.908443,
+      },
+      {
+        // The high-speed stop between Guangzhou and Shenzhen.
+        key: 'humen-station',
+        name: 'Humen Railway Station',
+        nameCn: '虎门站',
+        value: '4_94291',
+        lng: 113.67955,
+        lat: 22.866655,
+      },
+    ],
+    areas: [
+      {
+        name: 'Houjie',
+        nameCn: '厚街',
+        tagline: 'walk to the furniture fair',
+        station: '展览中心',
+        why: 'The town around the exhibition centre, half a kilometre from the Exhibition Center stop on Line 2. Furniture showrooms and factories all around; most stays here are for the fairs.',
+      },
+      {
+        name: 'Humen',
+        nameCn: '虎门',
+        tagline: 'fast trains, garments',
+        station: '虎门火车站',
+        why: 'By Humen station: high-speed trains to Guangzhou and Shenzhen, Line 2 to the exhibition centre, and Humen\'s garment wholesale markets nearby.',
+      },
+      {
+        name: 'City centre',
+        nameCn: '中心广场',
+        tagline: 'malls, hotels, Line 2',
+        station: '中心广场',
+        why: 'Dongguan\'s modern centre around Central Square: malls, hotels and restaurants, with Line 2 running out to the exhibition centre and Humen.',
+      },
+      {
+        name: 'Songshan Lake',
+        nameCn: '松山湖',
+        tagline: 'green tech park',
+        station: '松山湖',
+        why: 'The lakeside high-tech park, home to big tech campuses: quiet, green and modern, best for visits to companies based there.',
+      },
+    ],
+  },
+  {
+    id: '68',
+    slug: 'foshan',
+    name: 'Foshan',
+    nameCn: '佛山',
+    pinyin: 'foshan',
+    // 潭洲国际会展中心-B区 (5_68512005)
+    lng: 113.17388,
+    lat: 22.953432,
+    landmarks: [
+      {
+        key: 'tanzhou-expo',
+        name: 'Tanzhou International Convention & Exhibition Center',
+        nameCn: '潭洲国际会展中心',
+        value: '5_68512005',
+        lng: 113.17388,
+        lat: 22.953432,
+      },
+      {
+        // Lecong, the furniture market town.
+        key: 'louvre-furniture',
+        name: 'Louvre International Furniture Expo Center (Lecong)',
+        nameCn: '罗浮宫国际家居博览中心',
+        value: '5_93447',
+        lng: 113.09611,
+        lat: 22.95061,
+      },
+      {
+        key: 'shadi-airport',
+        name: 'Foshan Shadi Airport',
+        nameCn: '佛山沙堤机场',
+        value: '2_2457',
+        lng: 113.08248,
+        lat: 23.087008,
+      },
+    ],
+    areas: [
+      {
+        name: 'Zumiao',
+        nameCn: '祖庙',
+        tagline: 'old town, Guangfo line',
+        station: '祖庙',
+        why: 'Old Foshan around the Ancestral Temple and the restored lanes of Lingnan Tiandi, with Cantonese food and the Guangfo line straight into Guangzhou.',
+      },
+      {
+        name: 'Qiandenghu',
+        nameCn: '千灯湖',
+        tagline: 'lakeside CBD',
+        station: '千灯湖',
+        why: 'Nanhai\'s lakeside business district on the Guangfo line, a few stops from Guangzhou: modern towers, parks and malls.',
+      },
+      {
+        name: 'Tanzhou Expo',
+        nameCn: '潭洲会展',
+        tagline: 'walk to the expo',
+        station: '潭洲会展',
+        why: 'The Tanzhou Expo stop on Line 3 is at the exhibition centre\'s door, in Shunde\'s Beijiao, a manufacturing district with little else around.',
+      },
+      {
+        name: 'Shunde',
+        nameCn: '大良',
+        tagline: 'food capital, old centre',
+        station: '大良钟楼',
+        why: 'Shunde\'s old centre, the home of Cantonese cooking: Qinghui Garden and food streets, on Line 3 down to the Tanzhou expo.',
+      },
+    ],
+  },
+  {
+    // Yiwu is a county-level city inside Jinhua, and Tujia lists it under Jinhua (113),
+    // so the city is Jinhua and Yiwu supplies the anchors.
+    id: '113',
+    slug: 'yiwu',
+    name: 'Yiwu (Jinhua)',
+    nameCn: '金华',
+    pinyin: 'jinhua',
+    // 义乌国际商贸城 (17_2564458)
+    lng: 120.11349,
+    lat: 29.340948,
+    landmarks: [
+      {
+        // The small-commodities market: five districts of wholesale stalls.
+        key: 'yiwu-market',
+        name: 'Yiwu International Trade City',
+        nameCn: '义乌国际商贸城',
+        value: '17_2564458',
+        lng: 120.11349,
+        lat: 29.340948,
+      },
+      {
+        key: 'yiwu-expo',
+        name: 'Yiwu International Expo Center',
+        nameCn: '义乌国际博览中心',
+        value: '5_766117',
+        lng: 120.119736,
+        lat: 29.319822,
+      },
+      {
+        key: 'yiwu-station',
+        name: 'Yiwu Railway Station',
+        nameCn: '义乌火车站',
+        value: '4_1101997',
+        lng: 120.0501,
+        lat: 29.38396,
+      },
+    ],
+    areas: [
+      {
+        name: 'Trade City',
+        nameCn: '国际商贸城',
+        tagline: 'walk to the market',
+        station: '国际商贸城',
+        why: 'Beside the International Trade City, a short walk to the stalls each morning. Mostly business hotels and apartments; quiet once the market closes.',
+      },
+      {
+        name: 'Old centre',
+        nameCn: '绣湖',
+        tagline: 'night market, food',
+        station: '绣湖',
+        why: 'Yiwu\'s old centre around Xiuhu Park, close to the Binwang night market and the busiest restaurant streets, including the Middle Eastern places foreign buyers favour.',
+      },
+      {
+        name: 'Expo area',
+        nameCn: '国际博览中心',
+        tagline: 'for the Yiwu fairs',
+        station: '浙医四院',
+        why: 'Between the Expo Center, where the Yiwu fairs run, and the Trade City, both about 2 km away, on the Jinyidong line.',
+      },
+      {
+        name: 'Yiwu station',
+        nameCn: '义乌站',
+        tagline: 'trains to Hangzhou',
+        station: '义乌高铁站',
+        why: 'At the high-speed station: trains to Hangzhou in well under an hour and to Shanghai in about two, and the Jinyidong line into town.',
+      },
+    ],
+  },
 ];
 
 /**

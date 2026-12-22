@@ -16,6 +16,10 @@ import HANGZHOU from './hangzhou.generated';
 import XIAN from './xian.generated';
 import NANJING from './nanjing.generated';
 import SUZHOU from './suzhou.generated';
+import XIAMEN from './xiamen.generated';
+import DONGGUAN from './dongguan.generated';
+import FOSHAN from './foshan.generated';
+import YIWU from './yiwu.generated';
 
 export * from './types';
 export * from './cities';
@@ -32,6 +36,10 @@ export const CATALOGS: Record<string, Catalog> = {
   "17": withExtraStations("17", XIAN),
   "9": withExtraStations("9", NANJING),
   "11": withExtraStations("11", SUZHOU),
+  "33": withExtraStations("33", XIAMEN),
+  "73": withExtraStations("73", DONGGUAN),
+  "68": withExtraStations("68", FOSHAN),
+  "113": withExtraStations("113", YIWU),
 };
 
 /** Every catalog we shipped, in registry order. */

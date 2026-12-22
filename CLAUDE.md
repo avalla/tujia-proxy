@@ -15,7 +15,7 @@ Every city-specific fact lives in one of two places, and nowhere else:
 
 ### Cities currently registered
 
-All ten are generated: **3,843 metro stations, 1,013 filters, no CJK left in any English field.**
+All fourteen are generated: **4,095 metro stations, 1,375 filters, no CJK left in any English field.**
 
 | city | id | metro lines / stations | districts | landmarks |
 |---|---|---|---|---|
@@ -29,14 +29,18 @@ All ten are generated: **3,843 metro stations, 1,013 filters, no CJK left in any
 | Xi'an | 17 | 13 / 278 | 13 | 1 |
 | Nanjing | 9 | 14 / 270 | 11 | 2 |
 | Suzhou | 11 | 10 / 268 | 10 | 2 |
+| Xiamen | 33 | 5 / 98 | 6 | 2 |
+| Dongguan | 73 | 2 / 40 | 32 | 2 |
+| Foshan | 68 | 5 / 84 | 5 | 3 |
+| Yiwu (Jinhua) | 113 | 2 / 30 | 9 | 3 |
 
-Ids were each verified by searching them and reading `cityName` back. Useful ones **not** registered: Qingdao 8, Wuxi 14, Ningbo 16, Dalian 18, Jinan 19, Kunming 31, Guilin 32, Xiamen 33, Sanya 1, Yantai 44. Weihai is 30 — the id this repo once shipped as Shenzhen.
+Ids come from Tujia's city list, `POST /bnbapp-node-h5/h5/city/bnb/` with body `{}`: it answers **without a session** and lists ~1,200 cities (`cityId`, `cityName`, `pinYin`, lng/lat); the known ids all match it. Found in `main.<hash>.js` of the m.tujia.com bundle (it is gzip-served). **Yiwu is not a city to Tujia**: it is a county-level city under Jinhua `113`, so the registry entry is Jinhua (`nameCn: '金华'`, which is what payloads say) with Yiwu's market, expo and station as landmarks. Useful ones **not** registered: Qingdao 8, Wuxi 14, Ningbo 16, Dalian 18, Jinan 19, Kunming 31, Guilin 32, Wuhan 55, Tianjin 66, Zhongshan 74, Sanya 1, Yantai 44. Weihai is 30 — the id this repo once shipped as Shenzhen.
 
 ### Adding a city
 
-1. Search the candidate id and read `cityName` off a result — **the ids are not guessable.** The original `routes/cities.ts` shipped four guesses and three were wrong: `30` is Weihai, not Shenzhen. Verified: `45` = Guangzhou, `48` = Beijing, `49` = Shenzhen.
+1. Look the id up in the city list above — **the ids are not guessable.** The original `routes/cities.ts` shipped four guesses and three were wrong: `30` is Weihai, not Shenzhen. Verified: `45` = Guangzhou, `48` = Beijing, `49` = Shenzhen.
 2. Add the entry to `CITIES` in `src/catalog/cities.ts`, with at least one landmark lifted from that city's own taxonomy (so the coordinate is bd09, like everything else). Add a few `areas` too: their `station` is the catalog's Chinese name without `地铁站`.
-3. `bun run catalog -- --city <slug>`. The generator stubs the file, rewrites `src/catalog/index.ts`, then fills it.
+3. `bun run catalog -- --city <slug>`. The generator stubs the file, rewrites `src/catalog/index.ts`, then fills it. It needs a logged-in session, and a session must only be used from one IP (two IPs on one account got both sessions killed on 2026-12-22), so run it where the session lives — today the server — or fetch the taxonomy there and generate locally from the saved response.
 4. Add any districts it reports to `DISTRICT_MAP`, and any filters it reports falling back to pinyin to `AMENITY_MAP` — both in `utils/translator.ts`.
 
 ## Commands

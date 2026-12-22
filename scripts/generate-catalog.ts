@@ -137,6 +137,9 @@ const LINE_NAMES: Record<string, string> = {
   '亦庄T1线（有轨电车）': 'Yizhuang T1 Tram',
   '成都有轨电车蓉2号线': 'Rong 2 Tram',
   '成都有轨电车蓉2号线支线': 'Rong 2 Tram Branch',
+  '南海有轨电车1号线': 'Nanhai Tram 1',
+  // Jinhua–Yiwu–Dongyang light rail: Tujia lists the Yiwu–Dongyang section apart.
+  '金义东线义东段': 'Jinyidong Line',
 };
 
 /**

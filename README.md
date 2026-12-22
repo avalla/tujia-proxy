@@ -1,8 +1,9 @@
 # Tujia Proxy EN
 
 English-language proxy and web UI for [Tujia](https://m.tujia.com) (途家) apartment rentals,
-covering **10 Chinese cities**, built around trade-fair accommodation — Guangzhou for the
-Canton Fair, Shenzhen for the Shenzhen World shows, and the major metro cities besides.
+covering **14 Chinese cities**, built around trade-fair accommodation — Guangzhou for the
+Canton Fair, Shenzhen for the Shenzhen World shows, Yiwu's wholesale market, the furniture
+fairs of Dongguan and Foshan, Xiamen's CIFIT and Stone Fair, and the major metro cities besides.
 
 Tujia has no public API and no English interface. This reverse-engineers its mobile web
 endpoints, translates the results, and serves a searchable English front end.
@@ -145,10 +146,10 @@ Built for a foreign visitor who knows where they need to be and not much else ab
 
 ## What you get
 
-- **10 cities, switchable in the form** — Guangzhou, Shenzhen, Shanghai, Beijing, Chongqing,
-  Chengdu, Hangzhou, Xi'an, Nanjing, Suzhou. Metro network, districts, attractions and the
+- **14 cities, switchable in the form** — Guangzhou, Shenzhen, Shanghai, Beijing, Chongqing,
+  Chengdu, Hangzhou, Xi'an, Nanjing, Suzhou, Xiamen, Dongguan, Foshan and Yiwu. Metro network, districts, attractions and the
   whole filter vocabulary swap with the city
-- **3,844 metro stations across 174 lines**, searchable in English (Pazhou, Futian, Chaoyang,
+- **4,096 metro stations across 188 lines**, searchable in English (Pazhou, Futian, Chaoyang,
   Jing'an…) — with no Chinese left in any English-facing field. One of them is added by hand:
   Tujia's taxonomy leaves Beijing's Daxing Airport terminus off its own airport line
 - **~100 filters per city** translated — accepts foreign guests, near metro, free parking,
@@ -286,11 +287,15 @@ advice.
 
 ### Adding a city
 
-1. Find its Tujia cityId by searching a candidate and reading `cityName` back off a result.
-   **They are not guessable** — this repo shipped `30` as Shenzhen for a while; `30` is Weihai.
+1. Find its Tujia cityId in Tujia's own city list: `POST
+   https://m.tujia.com/bnbapp-node-h5/h5/city/bnb/` with body `{}` answers without any
+   session and lists all ~1,200 cities with `cityId`, `cityName` and `pinYin`. **Ids are not
+   guessable** — this repo shipped `30` as Shenzhen for a while; `30` is Weihai. Some places
+   are not cities to Tujia: Yiwu is listed under Jinhua (`113`). Not registered yet: Qingdao
+   `8`, Wuxi `14`, Ningbo `16`, Dalian `18`, Jinan `19`, Kunming `31`, Guilin `32`, Wuhan `55`,
+   Tianjin `66`, Zhongshan `74`.
 2. Add it to `CITIES` in `src/catalog/cities.ts`, with at least one landmark whose coordinates
-   come from that city's own taxonomy. Ids already scouted but not registered: Qingdao `8`,
-   Wuxi `14`, Ningbo `16`, Dalian `18`, Jinan `19`, Kunming `31`, Guilin `32`, Xiamen `33`.
+   come from that city's own taxonomy.
    Give it a few `areas` too, each anchored on a metro station named as the catalog spells
    it without `地铁站` (check after step 3: the server logs any it cannot find).
 3. `bun run catalog -- --city <slug>`, then add anything it reports as untranslated to

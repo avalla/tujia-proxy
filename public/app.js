@@ -61,16 +61,23 @@ async function boot() {
   $('panel-summary').addEventListener('click', () => setPanelCollapsed(false));
   // Every city has its own metro network, districts and filter vocabulary, so
   // switching one reloads the whole catalog rather than filtering what is loaded.
-  $('city').addEventListener('change', () => loadCatalog($('city').value));
-  $('city-intro').addEventListener('click', onIntroAreaClick);
+  $('city').addEventListener('change', () => {
+    cityChosen = true;
+    guide.step = 'area';
+    loadCatalog($('city').value);
+  });
+  $('city-intro').addEventListener('click', onGuideClick);
+  $('reset-btn').addEventListener('click', startOver);
 
   // A saved link (see searchParams) reopens its search: same city, same choices, run.
   const shared = new URLSearchParams(location.search);
   const city = shared.get('city');
+  cityChosen = Boolean(city);
   await loadCatalog(city || undefined);
   if (city && !catalog) {
     // A city we do not serve. Searching the default instead would answer a question
-    // the link never asked, so load the form plainly and say why.
+    // the link never asked, so open the guide and say why.
+    cityChosen = false;
     await loadCatalog();
     return showStatus('That city isn’t covered', `The link asked for “${city}”. Pick a city above to search.`, true);
   }
@@ -105,7 +112,7 @@ async function loadCatalog(cityId) {
   renderAmenities();
   renderLandmarks();
   renderBestLocation();
-  renderCityIntro();
+  renderGuide();
   syncLocationHint();
   syncClearButton();
 
@@ -206,11 +213,16 @@ function populateBedrooms() {
 function renderCities() {
   const sel = $('city');
   sel.textContent = '';
+  if (!cityChosen) {
+    const none = new Option('Choose a city…', '', true, true);
+    none.disabled = true;
+    sel.appendChild(none);
+  }
   for (const c of catalog.cities) {
     const o = document.createElement('option');
     o.value = c.id;
     o.textContent = `${c.name} · ${c.nameCn}`;
-    if (c.id === catalog.city.id) o.selected = true;
+    if (cityChosen && c.id === catalog.city.id) o.selected = true;
     sel.appendChild(o);
   }
 }
@@ -236,7 +248,7 @@ function renderLandmarks() {
 /** Keep the anchor's name in the badge, the label and the radius select in step. */
 function syncLandmark() {
   const mark = currentLandmark();
-  $('landmark-badge').hidden = !mark;
+  $('landmark-badge').hidden = !mark || !cityChosen;
   if (!mark) {
     // No anchor for this city: the radius filter has nothing to measure against.
     $('maxFair').value = '';
@@ -419,16 +431,87 @@ function syncLocationWhy() {
     `<strong>Why ${esc(area.name)}:</strong> ${esc(area.why)} ` +
     `<span class="where"><span lang="zh-CN">${esc(area.nameCn)}</span>` +
     (s.place ? '' : ` · Metro: ${esc(s.en.replace(/ Station$/, ''))}`) +
-    (near ? `, ${near.d.toFixed(1)} km to ${esc(near.mark.name)}` : '') + '.</span>';
+    (near ? (near.d < 0.1 ? `, by ${esc(near.mark.name)}` : `, ${near.d.toFixed(1)} km to ${esc(near.mark.name)}`) : '') + '.</span>';
 }
 
+/* ── the guide: what for → city → where to stay → dates ─────────── */
+
+/** The chooser's first question. Work and leisure alike; keys match `City.tags`. */
+const TRIP_TAGS = [
+  { key: 'fairs', name: 'Trade fairs', hint: 'Expos and conferences' },
+  { key: 'sourcing', name: 'Sourcing', hint: 'Markets and factories' },
+  { key: 'history', name: 'History and culture', hint: 'Old towns and temples' },
+  { key: 'nature', name: 'Nature', hint: 'Mountains, lakes, karst' },
+  { key: 'beach', name: 'Sea and beaches', hint: 'Coast and islands' },
+  { key: 'food', name: 'Food', hint: 'Where people go to eat' },
+];
+const GUIDE_STEPS = [['trip', 'What for'], ['city', 'City'], ['area', 'Where to stay'], ['when', 'Dates']];
+const CHEVRON = '<svg class="icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>';
+
 /**
- * Before the first search, the results area introduces the city: what it is, where
- * its fairs are, and the same neighbourhoods as Best location, one click each. Once a
- * search has run, results own the space and the intro stays away.
+ * Until a city is picked, the page is the guide alone: the form needs a city before any
+ * of it means anything. A saved link or the city select skips straight past it.
  */
-function renderCityIntro() {
+let cityChosen = false;
+/** Where the guide stands. `trip` and `city` come before a city; `area` and `when` after. */
+let guide = { step: 'trip', tag: null };
+
+/**
+ * The results area before the first search walks the visitor through the choices: what
+ * the trip is for, which city, which neighbourhood, then the dates. Every answer lands
+ * in the form above, so the form and the guide never disagree. A search takes the
+ * space over.
+ */
+function renderGuide() {
   const el = $('city-intro');
+  if (!cityChosen && !['trip', 'city'].includes(guide.step)) guide.step = 'trip';
+  if (cityChosen && !['area', 'when'].includes(guide.step)) guide.step = 'area';
+  document.body.dataset.stage = cityChosen ? 'search' : 'choose';
+  $('landmark-badge').hidden = !cityChosen || !currentLandmark();
+  const body = { trip: guideTrip, city: guideCity, area: guideArea, when: guideWhen }[guide.step]();
+  el.innerHTML = guideSteps() + body;
+  el.hidden = Boolean(paging.body);
+  syncIntroAreas();
+}
+
+/** The four steps; the ones already answered go back to their question. */
+function guideSteps() {
+  const at = GUIDE_STEPS.findIndex(([key]) => key === guide.step);
+  const items = GUIDE_STEPS.map(([key, label], i) => {
+    if (i < at) return `<li class="done"><button type="button" class="step-link" data-step="${key}">${label}</button></li>`;
+    return `<li${i === at ? ' class="current" aria-current="step"' : ''}><span>${label}</span></li>`;
+  });
+  return `<ol class="steps" aria-label="Steps">${items.join('')}</ol>`;
+}
+
+const pickRow = (attrs, name, hint) =>
+  `<li><button type="button" class="pick" ${attrs}><span class="pick-name">${name}</span>` +
+  `<span class="pick-hint">${hint}</span>${CHEVRON}</button></li>`;
+
+function guideTrip() {
+  const cities = catalog.cities;
+  const rows = TRIP_TAGS.map((t) => {
+    const n = cities.filter((c) => c.tags?.includes(t.key)).length;
+    return pickRow(`data-tag="${t.key}"`, t.name, `${t.hint} · ${n} cities`);
+  });
+  rows.push(pickRow('data-tag=""', 'Just show me every city', `${cities.length} cities, work and leisure`));
+  return `<div class="guide-head"><h2 tabindex="-1">What brings you to China?</h2>
+      <p>Tell us what the trip is for. We’ll suggest cities, then the neighbourhoods worth staying in.</p></div>
+    <ul class="pick-list cols">${rows.join('')}</ul>`;
+}
+
+function guideCity() {
+  const tag = TRIP_TAGS.find((t) => t.key === guide.tag);
+  const list = catalog.cities.filter((c) => !tag || c.tags?.includes(tag.key));
+  const rows = list.map((c) =>
+    pickRow(`data-city="${esc(c.id)}"`, `${esc(c.name)} <span lang="zh-CN">${esc(c.nameCn)}</span>`, esc(c.tagline || '')));
+  return `<div class="guide-head"><h2 tabindex="-1">Which city?</h2>
+      <p>${tag ? `Good for ${esc(tag.name.toLowerCase())}: ${list.length} cities.` : `All ${list.length} cities.`}</p></div>
+    <ul class="pick-list cols">${rows.join('')}</ul>`;
+}
+
+/** The city itself: what it is, and where to stay in it, one click each. */
+function guideArea() {
   const c = catalog.city;
   const lineCount = new Set(catalog.metroLines.map((l) => l.en)).size;
   const metro = allStations.length
@@ -437,49 +520,130 @@ function renderCityIntro() {
   const marks = (c.landmarks || [])
     .map((l) => `<li>${esc(l.name)} <span lang="zh-CN">${esc(l.nameCn)}</span></li>`)
     .join('');
-  const areas = (c.areas || [])
-    .map((a, i) => `<li><button type="button" class="area-pick" data-area="${i}" aria-pressed="false">
-        <span class="area-name">${esc(a.name)} <span lang="zh-CN">${esc(a.nameCn)}</span></span>
-        <span class="area-tagline">${esc(a.tagline)}</span>
-        <svg class="icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
-      </button></li>`)
-    .join('');
-
-  el.innerHTML = `
+  const areas = (c.areas || []).map((a, i) =>
+    pickRow(`data-area="${i}" aria-pressed="false"`, `${esc(a.name)} <span lang="zh-CN">${esc(a.nameCn)}</span>`, esc(a.tagline)));
+  areas.push(pickRow('data-area="" aria-pressed="false"', `Anywhere in ${esc(c.name)}`, 'No preference, search the whole city'));
+  return `<div class="intro-grid">
     <div class="intro-about">
-      <h2 id="city-intro-name">${esc(c.name)} <span lang="zh-CN">${esc(c.nameCn)}</span></h2>
+      <h2 id="city-intro-name" tabindex="-1">${esc(c.name)} <span lang="zh-CN">${esc(c.nameCn)}</span></h2>
       ${c.summary ? `<p class="intro-summary">${esc(c.summary)}</p>` : ''}
       <dl class="intro-facts">
         <div><dt>Metro</dt><dd>${metro}</dd></div>
         ${marks ? `<div><dt>Distances from</dt><dd><ul>${marks}</ul></dd></div>` : ''}
       </dl>
     </div>
-    ${areas ? `<div class="intro-areas">
-      <h3>Where to stay</h3>
-      <ul class="area-list">${areas}</ul>
-      <p class="hint">Picking one sets Best location. Add your dates and search.</p>
-    </div>` : ''}`;
-  el.hidden = Boolean(paging.body);
-  syncIntroAreas();
+    <div class="intro-areas">
+      <h3>Where do you want to stay?</h3>
+      <ul class="pick-list">${areas.join('')}</ul>
+      <p class="hint">You can change it later in Best location.</p>
+    </div>
+  </div>`;
 }
 
-/** A neighbourhood in the intro does exactly what picking it in Best location does. */
-function onIntroAreaClick(e) {
-  const pick = e.target.closest('.area-pick');
-  if (!pick) return;
-  const sel = $('bestLocation');
-  sel.value = AREA_PREFIX + pick.dataset.area;
-  sel.dispatchEvent(new Event('change', { bubbles: true }));
-  // Focus scrolls the form back into view on a phone; Enter then searches.
-  $('search-btn').focus();
+/** Last step: the dates are already in the form, so confirm them and search. */
+function guideWhen() {
+  const area = areaOf($('bestLocation').value);
+  const where = area ? `in ${esc(area.name)}, ${esc(catalog.city.name)}` : `anywhere in ${esc(catalog.city.name)}`;
+  return `<div class="guide-head"><h2 tabindex="-1">When are you going?</h2>
+      <p>Staying ${where}. ${esc($('nights').textContent)}. Change the dates above if you need to, then search.</p></div>
+    <div class="guide-actions">
+      <button type="button" class="search-btn" data-action="search">Search stays</button>
+      <button type="button" class="clear-btn" data-action="dates">Change dates</button>
+    </div>`;
 }
 
-/** Mark the intro's neighbourhood that Best location currently holds. */
+async function onGuideClick(e) {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if (t.dataset.step) {
+    if (['trip', 'city'].includes(t.dataset.step)) {
+      cityChosen = false;
+      renderCities();
+    }
+    guide.step = t.dataset.step;
+    return showGuideStep();
+  }
+  if (t.dataset.tag != null) {
+    guide = { step: 'city', tag: t.dataset.tag || null };
+    return showGuideStep();
+  }
+  if (t.dataset.city) return chooseCity(t.dataset.city);
+  if (t.dataset.area != null) {
+    // Exactly what picking it in Best location does.
+    const sel = $('bestLocation');
+    sel.value = t.dataset.area === '' ? '' : AREA_PREFIX + t.dataset.area;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    guide.step = 'when';
+    renderGuide();
+    return $('city-intro').querySelector('[data-action="search"]').focus();
+  }
+  if (t.dataset.action === 'search') return $('search-form').requestSubmit();
+  if (t.dataset.action === 'dates') {
+    $('checkIn').focus();
+    try { $('checkIn').showPicker(); } catch { /* not every browser has one */ }
+  }
+}
+
+/** Render the current step and bring its question into view. */
+function showGuideStep() {
+  renderGuide();
+  const head = $('city-intro').querySelector('h2');
+  head.focus({ preventScroll: true });
+  // Only scroll when the question is out of sight (on a phone, below the form).
+  const top = $('city-intro').getBoundingClientRect().top;
+  if (top < 0 || top > innerHeight * 0.6) $('city-intro').scrollIntoView({ block: 'start' });
+}
+
+async function chooseCity(id) {
+  cityChosen = true;
+  guide.step = 'area';
+  await loadCatalog(id);
+  showGuideStep();
+}
+
+/** Mark the guide's neighbourhood that Best location currently holds. */
 function syncIntroAreas() {
   const v = $('bestLocation').value;
-  for (const b of document.querySelectorAll('#city-intro .area-pick')) {
-    b.setAttribute('aria-pressed', String(v === AREA_PREFIX + b.dataset.area));
+  // "Anywhere" is also the untouched default, so it is never shown as a choice made.
+  for (const b of document.querySelectorAll('#city-intro [data-area]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.area !== '' && v === AREA_PREFIX + b.dataset.area));
   }
+}
+
+/**
+ * Back to a blank form and the guide's first question: every field to its default, the
+ * results and the address bar cleared.
+ */
+function startOver() {
+  paging = { body: null, nextPageIndex: null, seen: new Set(), loading: false };
+  $('grid').textContent = '';
+  removeLoadMore();
+  $('summary').hidden = true;
+  $('toolbar').hidden = true;
+  $('status').hidden = true;
+  setFiltersOpen(false);
+  setPanelCollapsed(false);
+
+  document.querySelector('input[name="stay"][value="7"]').checked = true;
+  setDefaultDates();
+  $('guestCount').value = '2';
+  $('bedrooms').value = '0';
+  $('priceMin').value = '0';
+  $('priceMax').value = '300';
+  updatePriceHint();
+  setSelect('sort', '1');
+  $('bestLocation').value = '';
+  clearFilters(); // station, line, radii and amenities
+  setSelect('landmark', catalog.city.landmarks[0]?.key);
+  syncLandmark();
+
+  history.replaceState(null, '', location.pathname);
+  cityChosen = false;
+  guide = { step: 'trip', tag: null };
+  renderCities();
+  renderGuide();
+  window.scrollTo({ top: 0 });
+  $('city-intro').querySelector('h2').focus({ preventScroll: true });
 }
 
 /** Whole-line options. Only lines Tujia gives a 全线 filter id for are selectable. */

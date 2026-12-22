@@ -73,6 +73,8 @@ router.get('/', (req, res) => {
       slug: c.slug,
       name: c.name,
       nameCn: c.nameCn,
+      tagline: c.tagline,
+      tags: c.tags,
     })),
     generatedAt: catalog.generatedAt,
     metroLines: catalog.metroLines,

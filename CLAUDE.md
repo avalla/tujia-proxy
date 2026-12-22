@@ -169,7 +169,7 @@ The UI appends via a Load-more button and **dedupes by id** — Tujia's live pop
 
 Plain HTML/CSS/JS — no build step, no framework, no CDN. Express serves it via `express.static`, mounted **after** `/api/*` so API routes always win. `GET /api/v1/filters` feeds the form.
 
-Before the first search the results area shows a **city intro** (`renderCityIntro()`): the city's hand-written `summary` from `cities.ts`, its metro size and landmarks, and its "Where to stay" areas as buttons that do exactly what picking them in Best location does. The first search hides it for good, and the Sort control (`#toolbar`) only appears then, since sorting nothing is noise.
+Before the first search the results area is a **guide** (`renderGuide()`), four steps: what the trip is for (`TRIP_TAGS`, matched against each city's `tags`), which city (with its `tagline`), where to stay (the city's `summary`, metro size, landmarks and "Where to stay" areas, plus "Anywhere"), then the dates. Every answer is written into the form, so the two never disagree. With no city chosen (`cityChosen`, false on a bare `/` and after **Start over**) the page is the guide alone: `body[data-stage="choose"]` hides the form, and the city select shows a disabled "Choose a city…" and is `required`. A saved link or the city select skips the guide. The first search hides it, and the Sort control (`#toolbar`) only appears then. **Start over** (`startOver()`) resets every field, the results and the address bar; **Clear filters** only resets what is behind Filters.
 
 Three things worth knowing before editing it:
 

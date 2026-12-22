@@ -114,6 +114,9 @@ Built for a foreign visitor who knows where they need to be and not much else ab
 - **Price is entered in yuan**, because that is what Tujia filters on, with the euro range
   shown live underneath at the same rate the cards use. A min above the max is caught
   before the search goes out.
+- **A guide for first-time visitors**: a bare visit asks what the trip is for (trade fairs,
+  sourcing, history, nature, beaches, food), suggests matching cities, then the neighbourhoods
+  worth staying in and the dates. Each answer fills the form; **Start over** clears it all
 - **Best location** opens with **Where to stay**: 3–6 hand-written neighbourhoods per city,
   each with why in a few words ("Kecun — near the fair, better value"). Picking one searches
   around its metro station and shows the full reason under the main row ("Why Kecun: Two

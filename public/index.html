@@ -43,7 +43,7 @@
       <div class="trip">
         <label class="field trip-city">
           <span>City</span>
-          <select id="city"></select>
+          <select id="city" required></select>
         </label>
         <label class="field trip-location">
           <span>Best location</span>
@@ -99,7 +99,8 @@
           Filters <span class="filters-count" id="filters-count" hidden></span>
         </button>
         <p class="active-summary" id="active-summary"></p>
-        <button type="button" class="clear-btn" id="clear-btn" hidden>Clear</button>
+        <button type="button" class="clear-btn" id="clear-btn" hidden>Clear filters</button>
+        <button type="button" class="clear-btn reset-btn" id="reset-btn">Start over</button>
       </div>
 
       <div class="filters" id="filters" hidden>
@@ -173,9 +174,9 @@
       </label>
     </div>
     <div id="status" class="status" hidden></div>
-    <!-- Before the first search: what the city is, and where to stay in it. A search
-         takes this space over; see renderCityIntro(). -->
-    <section class="city-intro" id="city-intro" aria-labelledby="city-intro-name" hidden></section>
+    <!-- Before the first search, the guide: what for, which city, where to stay, when.
+         A search takes this space over; see renderGuide(). -->
+    <section class="city-intro" id="city-intro" aria-label="Plan your stay" hidden></section>
     <div id="grid" class="grid"></div>
     <div id="results-end"></div>
   </section>

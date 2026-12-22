@@ -74,6 +74,9 @@ export interface Area {
   why: string;
 }
 
+/** What a trip is for, in the city chooser's first question. */
+export type TripTag = 'fairs' | 'sourcing' | 'history' | 'nature' | 'beach' | 'food';
+
 export interface City {
   /** Tujia cityId. */
   id: string;
@@ -84,6 +87,10 @@ export interface City {
   pinyin: string;
   /** Two sentences for the page before a search: what the city is, where its fairs are, where people stay. */
   summary: string;
+  /** A few words for the city chooser, why someone goes there. */
+  tagline: string;
+  /** What the city is good for, so the chooser can narrow the list. Work and leisure alike. */
+  tags: TripTag[];
   lng: number;
   lat: number;
   /** First entry is the default anchor for distance filtering. Never empty. */
@@ -101,6 +108,8 @@ export const CITIES: City[] = [
     nameCn: '广州',
     pinyin: 'guangzhou',
     summary: 'Southern China\'s trading capital: Cantonese food, the Pearl River and the old Xiguan streets, plus the Canton Fair every spring and autumn at the Pazhou complex. Fair visitors stay in Pazhou or Kecun; Zhujiang New Town and Beijing Road suit sightseeing and longer stays.',
+    tagline: 'Canton Fair, Cantonese food',
+    tags: ['fairs', 'sourcing', 'food'],
     // Sniffed from m.tujia.com's own type-1 condition for Guangzhou.
     lng: 113.27100372314453,
     lat: 23.135400772094727,
@@ -152,6 +161,8 @@ export const CITIES: City[] = [
     nameCn: '深圳',
     pinyin: 'shenzhen',
     summary: 'China\'s tech and electronics hub across the border from Hong Kong, with the Huaqiangbei markets, OCT\'s parks and the Shekou waterfront. The big shows run at Shenzhen World in Bao\'an, about 30 km from Futian and Luohu, where most listings are.',
+    tagline: 'Tech shows, electronics markets',
+    tags: ['fairs', 'sourcing'],
     // Futian CBD, from the 商圈 entry 会展中心/CBD (8_87274) — Tujia's own bd09 point.
     lng: 114.06739,
     lat: 22.536385,
@@ -228,6 +239,8 @@ export const CITIES: City[] = [
     nameCn: '上海',
     pinyin: 'shanghai',
     summary: 'China\'s largest city: the Bund, the plane-tree streets of the French Concession and Pudong\'s skyline. The NECC in Hongqiao hosts the biggest fairs, including the Import Expo, and SNIEC in Pudong most of the rest; Jing\'an and People\'s Square are a metro ride from both.',
+    tagline: 'The big fairs, the Bund, the skyline',
+    tags: ['fairs', 'history', 'food'],
     // 上海火车站 (4_76335)
     lng: 121.4617,
     lat: 31.25503,
@@ -309,6 +322,8 @@ export const CITIES: City[] = [
     nameCn: '北京',
     pinyin: 'beijing',
     summary: 'The capital: the Forbidden City, the hutongs and the Great Wall an hour or two out. Trade shows run at the New China International Exhibition Centre in Shunyi, by the Capital airport and far from Wangfujing, Sanlitun and the hutongs where most visitors stay.',
+    tagline: 'Forbidden City, Great Wall, trade shows',
+    tags: ['fairs', 'history'],
     // 北京火车站 (4_86615)
     lng: 116.4338,
     lat: 39.90977,
@@ -409,6 +424,8 @@ export const CITIES: City[] = [
     nameCn: '重庆',
     pinyin: 'chongqing',
     summary: 'A steep river city where the Yangtze meets the Jialing: hotpot, night views, a monorail through a building, and the start of the Yangtze cruises. The International Expo Centre is at Yuelai in the north; Jiefangbei is the old centre.',
+    tagline: 'Hotpot, river views, Yangtze cruises',
+    tags: ['fairs', 'food', 'nature'],
     // 重庆火车站 (4_72207)
     lng: 106.5541,
     lat: 29.55601,
@@ -469,6 +486,8 @@ export const CITIES: City[] = [
     nameCn: '成都',
     pinyin: 'chengdu',
     summary: 'Sichuan\'s capital: pandas, teahouses and some of China\'s best food, and the way in to Leshan and Jiuzhaigou. Fairs run at Century City in the south and the Western China Expo City further out, both on Line 1; Chunxi Road and Kuanzhai Alley are the lively centre.',
+    tagline: 'Pandas, Sichuan food, western fairs',
+    tags: ['fairs', 'food', 'nature'],
     // 环球中心/世纪城新会展 (8_65359)
     lng: 104.07714,
     lat: 30.562103,
@@ -544,6 +563,8 @@ export const CITIES: City[] = [
     nameCn: '杭州',
     pinyin: 'hangzhou',
     summary: 'West Lake, tea villages in the hills and Alibaba\'s home town. The International Expo Centre is across the Qiantang River in Xiaoshan; the lake shore and Wulin Square are the classic places to stay, Qianjiang New Town the business one.',
+    tagline: 'West Lake, tea hills, Alibaba',
+    tags: ['fairs', 'nature', 'history'],
     // 汽车北站/国际会展中心区域 (8_62476)
     lng: 120.11909,
     lat: 30.323261,
@@ -603,6 +624,8 @@ export const CITIES: City[] = [
     nameCn: '西安',
     pinyin: 'xian',
     summary: 'The ancient capital at the start of the Silk Road: city walls, the Muslim Quarter and the Terracotta Army an hour east. Stay inside the walls for the sights; Chanba, in the east, is the expo district.',
+    tagline: 'City walls, Terracotta Army',
+    tags: ['history', 'food'],
     // 西安国际会展中心 (5_831880)
     lng: 109.04766,
     lat: 34.34375,
@@ -654,6 +677,8 @@ export const CITIES: City[] = [
     nameCn: '南京',
     pinyin: 'nanjing',
     summary: 'The old southern capital on the Yangtze: Ming walls, the Sun Yat-sen Mausoleum on Purple Mountain and plane-tree avenues. The International Expo Centre is in Hexi, the new town west of the centre; Xinjiekou is the downtown hub between the two.',
+    tagline: 'Ming walls, Purple Mountain, expo',
+    tags: ['fairs', 'history'],
     // 南京国际博览中心 (5_4579996)
     lng: 118.721695,
     lat: 31.998175,
@@ -713,6 +738,8 @@ export const CITIES: City[] = [
     nameCn: '苏州',
     pinyin: 'suzhou',
     summary: 'Canals and classical gardens half an hour from Shanghai by fast train, beside one of China\'s biggest industrial parks. The International Expo Centre sits by Jinji Lake in that park; the gardens and Pingjiang Road are in the old town to the west.',
+    tagline: 'Gardens, canals, industrial park',
+    tags: ['fairs', 'history'],
     // 苏州国际博览中心 (5_700724)
     lng: 120.71379,
     lat: 31.330019,
@@ -779,6 +806,8 @@ export const CITIES: City[] = [
     nameCn: '厦门',
     pinyin: 'xiamen',
     summary: 'An island port on the Taiwan Strait with a long seafront, Gulangyu island and mild winters. The exhibition centre on the east coast hosts CIFIT and the Stone Fair; the old town around Zhongshan Road, by the Gulangyu ferries, is on the far side of the island.',
+    tagline: 'Island city, Gulangyu, CIFIT',
+    tags: ['fairs', 'beach', 'history'],
     // 厦门国际会展中心 (5_5262)
     lng: 118.19018,
     lat: 24.473322,
@@ -839,6 +868,8 @@ export const CITIES: City[] = [
     nameCn: '东莞',
     pinyin: 'dongguan',
     summary: 'The factory city between Guangzhou and Shenzhen, known for furniture, garments and electronics, and for the Opium War forts at Humen. The Houjie exhibition centre hosts the Famous Furniture Fair; Songshan Lake is its green tech park.',
+    tagline: 'Furniture fair, factories',
+    tags: ['fairs', 'sourcing'],
     // 国际展览中心 (商圈 8_810475), the Houjie exhibition centre
     lng: 113.6628,
     lat: 22.908443,
@@ -900,6 +931,8 @@ export const CITIES: City[] = [
     nameCn: '佛山',
     pinyin: 'foshan',
     summary: 'Guangzhou\'s western neighbour, joined to it by metro: home of Cantonese cooking and kung fu, and of China\'s furniture and lighting trade. Tanzhou in Shunde hosts the fairs; Lecong\'s furniture malls stretch for kilometres.',
+    tagline: 'Furniture and lighting, kung fu',
+    tags: ['fairs', 'sourcing', 'food'],
     // 潭洲国际会展中心-B区 (5_68512005)
     lng: 113.17388,
     lat: 22.953432,
@@ -970,6 +1003,8 @@ export const CITIES: City[] = [
     nameCn: '金华',
     pinyin: 'jinhua',
     summary: 'The world\'s biggest small-commodities market, with tens of thousands of wholesale stalls, a busy night market and Middle Eastern food streets. Tujia files Yiwu under Jinhua, so a search covers the whole prefecture; the areas below keep you in Yiwu.',
+    tagline: 'The small-commodities market',
+    tags: ['sourcing', 'fairs'],
     // 义乌国际商贸城 (17_2564458)
     lng: 120.11349,
     lat: 29.340948,
@@ -1038,6 +1073,8 @@ export const CITIES: City[] = [
     nameCn: '哈尔滨',
     pinyin: 'haerbin',
     summary: 'China\'s far-north city of Russian-era streets and the Ice and Snow World, open each winter from late December, when nights reach −25 °C. Central Avenue in the old town is the classic base; the convention centre in the east hosts the summer trade fair, and the fast trains run from Harbin West.',
+    tagline: 'Ice and Snow World, Russian streets',
+    tags: ['history', 'nature'],
     // 哈尔滨冰雪大世界 (5_91101)
     lng: 126.569,
     lat: 45.78295,
@@ -1131,6 +1168,8 @@ export const CITIES: City[] = [
     nameCn: '三亚',
     pinyin: 'sanya',
     summary: 'Hainan\'s tropical beach resort, China\'s warmest winter escape and a duty-free shopping hub, with big conference hotels. Sanya Bay is the long city beach, Dadonghai the lively central one; Yalong Bay and Haitang Bay hold the resorts further east.',
+    tagline: 'Tropical beaches and resorts',
+    tags: ['beach'],
     // 三亚湾 (5_30276187)
     lng: 109.49051,
     lat: 18.273952,
@@ -1200,6 +1239,8 @@ export const CITIES: City[] = [
     nameCn: '海口',
     pinyin: 'haikou',
     summary: 'Hainan\'s capital on the island\'s north coast, with arcaded qilou streets, the ferries to the mainland and the convention centre that hosts the China International Consumer Products Expo. Quieter and cheaper than Sanya.',
+    tagline: 'Old arcades, Consumer Products Expo',
+    tags: ['beach', 'fairs', 'food'],
     // 海南国际会议展览中心 (5_461069)
     lng: 110.199,
     lat: 20.063295,
@@ -1269,6 +1310,8 @@ export const CITIES: City[] = [
     nameCn: '桂林',
     pinyin: 'guilin',
     summary: 'Karst peaks along the Li River. Guilin city has Elephant Trunk Hill and the lakes; most visitors also spend a few nights in Yangshuo, about an hour south, for the river, cycling along the Yulong and the 20-yuan-note view at Xingping.',
+    tagline: 'Karst peaks, Li River, Yangshuo',
+    tags: ['nature'],
     // 象鼻山景区 (5_78106)
     lng: 110.30257,
     lat: 25.274603,
@@ -1346,6 +1389,8 @@ export const CITIES: City[] = [
     nameCn: '昆明',
     pinyin: 'kunming',
     summary: 'Yunnan\'s \'Spring City\', mild all year at 1,900 m: Green Lake, Dianchi Lake, and the gateway to Dali, Lijiang and Xishuangbanna. The China–South Asia Expo runs at the Dianchi convention centre; fast trains leave from Kunming South, far out in Chenggong.',
+    tagline: 'Spring City, gateway to Yunnan',
+    tags: ['nature', 'fairs', 'food'],
     // 昆明滇池国际会展中心 (8_77635)
     lng: 102.71432,
     lat: 24.94825,
@@ -1423,6 +1468,8 @@ export const CITIES: City[] = [
     nameCn: '大理',
     pinyin: 'dali',
     summary: 'The walled old town under the Cangshan range, beside Erhai Lake, at 2,000 m. Stay in the old town for its lanes and cafés, or by the lake at Caicun or Shuanglang for the views; the station and the airport are in Xiaguan, south of the lake.',
+    tagline: 'Old town and Erhai Lake',
+    tags: ['nature', 'history'],
     // 大理古城 (8_20)
     lng: 100.17163,
     lat: 25.701141,
@@ -1492,6 +1539,8 @@ export const CITIES: City[] = [
     nameCn: '丽江',
     pinyin: 'lijiang',
     summary: 'The Naxi old town of canals and wooden houses at 2,400 m, below Jade Dragon Snow Mountain. Dayan, the main old town, is lively and crowded; Shuhe and Baisha are quieter; Lugu Lake is a long drive north.',
+    tagline: 'Naxi old town, snow mountain',
+    tags: ['history', 'nature'],
     // 丽江古城 (5_67599)
     lng: 100.24205,
     lat: 26.876465,
@@ -1568,6 +1617,8 @@ export const CITIES: City[] = [
     nameCn: '青岛',
     pinyin: 'qingdao',
     summary: 'A seaside city of German-era streets, beaches and Tsingtao beer. Shinan along the coast, from Zhanqiao Pier to May Fourth Square, is the place to stay; the convention centre is by Shilaoren beach, and the new Jiaodong airport is far out to the north-west.',
+    tagline: 'Beaches, German streets, beer',
+    tags: ['beach', 'history', 'food'],
     // 栈桥 (5_63595)
     lng: 120.32478,
     lat: 36.067577,
@@ -1650,6 +1701,8 @@ export const CITIES: City[] = [
     nameCn: '张家界',
     pinyin: 'zhangjiajie',
     summary: 'The sandstone pillar forests of Wulingyuan, which inspired Avatar\'s floating mountains, plus Tianmen Mountain right above the city. Stay in Wulingyuan for the national park gates, or in the city for Tianmen Mountain and the trains.',
+    tagline: 'Avatar mountains, Tianmen',
+    tags: ['nature'],
     // 张家界国家森林公园 (5_753280)
     lng: 110.47145,
     lat: 29.360682,

@@ -133,6 +133,12 @@ Built for a foreign visitor who knows where they need to be and not much else ab
   so for this audience it is the safe starting point. Untick it to see everything.
 - **One field for a station**, with autocomplete in English or Chinese, instead of a
   400-option list. Amenities have their own search box ("parking", "washer").
+- **The address bar holds the search.** Every search rewrites the URL with the choices made
+  (`?city=guangzhou&in=2027-01-10&out=2027-01-17&guests=3&station=Kecun&amen=237,218`),
+  leaving defaults out, so it can be bookmarked or sent and reopens with the form filled and
+  the search run. A link whose dates have passed moves to start today with the same number of
+  nights. Stations go by name unless the romanization is shared (Guangzhou's Xiaogang is two
+  different stations), in which case the link carries the station's id.
 - **Sort sits above the results** and re-runs the search when changed. Results load as you
   scroll. On a phone the form folds to one line ("Guangzhou · 20 Oct – 27 Oct · 2 guests ·
   Edit search") once you search, so the listings are on the first screen.

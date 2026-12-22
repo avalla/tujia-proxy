@@ -63,7 +63,20 @@ async function boot() {
   // switching one reloads the whole catalog rather than filtering what is loaded.
   $('city').addEventListener('change', () => loadCatalog($('city').value));
 
-  await loadCatalog();
+  // A saved link (see searchParams) reopens its search: same city, same choices, run.
+  const shared = new URLSearchParams(location.search);
+  const city = shared.get('city');
+  await loadCatalog(city || undefined);
+  if (city && !catalog) {
+    // A city we do not serve. Searching the default instead would answer a question
+    // the link never asked, so load the form plainly and say why.
+    await loadCatalog();
+    return showStatus('That city isn’t covered', `The link asked for “${city}”. Pick a city above to search.`, true);
+  }
+  if (catalog && shared.has('in')) {
+    applySearchParams(shared);
+    $('search-form').requestSubmit();
+  }
 }
 
 /**
@@ -477,7 +490,8 @@ function selectedStation() {
   const bare = (s) => s.toLowerCase().replace(/\s+station$/, '').trim();
   const want = bare(text);
   const all = [...stationByLabel.values()];
-  const hit = all.find((s) => bare(s.en) === want || s.cn === text || s.cn === `${text}站`);
+  // Catalog names end in 地铁站 ("metro station"); people type the bare name or 站.
+  const hit = all.find((s) => bare(s.en) === want || [text, `${text}站`, `${text}地铁站`].includes(s.cn));
   if (hit) return hit; // same name on several lines: any of them anchors the same spot
   // Otherwise a prefix, but only when it names exactly one place.
   const names = new Set(all.filter((s) => bare(s.en).startsWith(want)).map((s) => s.en));
@@ -742,6 +756,114 @@ function headline(h) {
 
 /* ── search ───────────────────────────────────────────────────────── */
 
+/* ── the search in the address bar ───────────────────────────────── */
+
+/**
+ * The form's choices as a query string, so the address bar holds the search and a
+ * saved link reopens it. It encodes the form controls rather than the API body, so it
+ * reads (`city=guangzhou&station=Kecun`), and leaves defaults out so a plain search
+ * stays a short URL.
+ */
+function searchParams() {
+  const q = new URLSearchParams();
+  q.set('city', catalog.city.slug);
+  q.set('in', $('checkIn').value);
+  q.set('out', $('checkOut').value);
+  if ($('guestCount').value !== '2') q.set('guests', $('guestCount').value);
+  if (Number($('bedrooms').value)) q.set('beds', $('bedrooms').value);
+  const min = Number($('priceMin').value) || 0;
+  const max = Number($('priceMax').value) || 300;
+  if (min !== 0 || max !== 300) q.set('price', `${min}-${max}`);
+  if ($('sort').value !== '1') q.set('sort', $('sort').value);
+
+  const station = selectedStation();
+  if (station) q.set('station', stationParam(station));
+  else if ($('metroLine').value) {
+    q.set('line', $('metroLine').value);
+    if ($('maxLineKm').value) q.set('linekm', $('maxLineKm').value);
+  }
+  const mark = currentLandmark();
+  if (mark && mark.key !== catalog.city.landmarks[0]?.key) q.set('from', mark.key);
+  if ($('maxFair').value) q.set('within', $('maxFair').value);
+
+  const ticked = [...document.querySelectorAll('#amenity-groups input:checked')].map((c) => c.value);
+  const isDefault = ticked.length === DEFAULT_AMENITIES.size && ticked.every((v) => DEFAULT_AMENITIES.has(v));
+  if (!isDefault) q.set('amen', ticked.join(','));
+  return q;
+}
+
+const bareStation = (en) => en.toLowerCase().replace(/\s+station$/, '').trim();
+
+/**
+ * A station's name when that name means one place in this city, else its filter id.
+ * Romanization collides: Guangzhou's Xiaogang is both 萧岗 and 晓港, Beijing's
+ * Guanzhuang both 管庄 and 关庄, so a name alone could reopen the wrong one.
+ */
+function stationParam(s) {
+  const name = bareStation(s.en);
+  const places = new Set([...stationByLabel.values()].filter((x) => bareStation(x.en) === name).map((x) => x.cn));
+  return places.size === 1 ? s.en.replace(/ Station$/, '') : s.value;
+}
+
+/** Set a select only to a value it offers; anything else leaves it as it was. */
+function setSelect(id, value) {
+  const sel = $(id);
+  if (value != null && [...sel.options].some((o) => o.value === value)) sel.value = value;
+}
+
+/**
+ * Fill the form from a saved link. A stay that has already started is moved to begin
+ * today with the same number of nights: the dates in an old bookmark are stale, the
+ * length of the trip is not.
+ */
+function applySearchParams(q) {
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  let checkIn = q.get('in');
+  let checkOut = q.get('out');
+  if (day.test(checkIn) && day.test(checkOut) && checkOut > checkIn) {
+    const today = isoDay(new Date());
+    const nights = nightsBetween(checkIn, checkOut);
+    if (checkIn < today) [checkIn, checkOut] = [today, addDays(today, nights)];
+    $('checkIn').value = checkIn;
+    $('checkOut').value = checkOut;
+    const preset = [1, 7, 14].includes(nights) ? String(nights) : '';
+    document.querySelector(`input[name="stay"][value="${preset}"]`).checked = true;
+    syncDateLimits();
+    updateNights();
+  }
+
+  setSelect('guestCount', q.get('guests'));
+  setSelect('bedrooms', q.get('beds'));
+  setSelect('sort', q.get('sort'));
+  const price = /^(\d+)-(\d+)$/.exec(q.get('price') || '');
+  if (price) [$('priceMin').value, $('priceMax').value] = [price[1], price[2]];
+  updatePriceHint();
+
+  setSelect('landmark', q.get('from'));
+  syncLandmark();
+  setSelect('maxFair', q.get('within'));
+
+  const station = q.get('station');
+  if (station) {
+    const byId = allStations.find((s) => s.value === station);
+    $('station').value = byId ? `${byId.en} · ${byId.line}` : station;
+    const s = selectedStation(); // a bare name resolves here; show it as the list does
+    if (s) $('station').value = [...stationByLabel].find(([, x]) => x === s)?.[0] ?? $('station').value;
+  } else {
+    setSelect('metroLine', q.get('line'));
+  }
+  syncLocationHint(); // clears the line radius unless a line is set, so the radius goes after
+  setSelect('maxLineKm', q.get('linekm'));
+
+  if (q.has('amen')) {
+    const want = new Set(q.get('amen').split(',').filter(Boolean));
+    for (const cb of document.querySelectorAll('#amenity-groups input')) cb.checked = want.has(cb.value);
+    $('amenity-groups').querySelectorAll('details').forEach(syncGroupCount);
+  }
+  syncLocationHint();
+  syncClearButton();
+}
+
 async function onSubmit(event) {
   event.preventDefault();
 
@@ -764,6 +886,10 @@ async function onSubmit(event) {
     $('station').reportValidity();
     return;
   }
+
+  // The address bar now holds this search: copy it, bookmark it, reopen it.
+  // Commas are legal in a query; leaving them unescaped keeps `amen=237,218` readable.
+  history.replaceState(null, '', `${location.pathname}?${String(searchParams()).replace(/%2C/g, ',')}`);
 
   const body = {
     cityId: $('city').value || catalog?.city.id,

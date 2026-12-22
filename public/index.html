@@ -47,6 +47,7 @@
           <span>Best location</span>
           <select id="bestLocation"></select>
         </label>
+        <p class="hint trip-location-why" id="location-why" aria-live="polite" hidden></p>
         <label class="field trip-in">
           <span>Check in</span>
           <input type="date" id="checkIn" required>
@@ -136,11 +137,6 @@
             <option value="20">Within 20 km</option>
           </select>
         </label>
-      </section>
-
-      <section class="field-group" id="areas-group" hidden>
-        <h2 id="areas-title">Where to stay</h2>
-        <ul class="areas" id="areas"></ul>
       </section>
 
       <section class="field-group">

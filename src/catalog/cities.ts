@@ -48,12 +48,14 @@ export interface ExtraStation {
 }
 
 /**
- * A neighbourhood worth staying in, with the reason. Shown under "Where to stay" in the
- * search form, where one click searches around `station`.
+ * A neighbourhood worth staying in, with the reason. Listed under "Where to stay" in the
+ * Best location menu; picking it searches around `station` and shows `why`.
  */
 export interface Area {
   name: string;
   nameCn: string;
+  /** Why it is recommended, in a few words, beside the name in the menu. */
+  tagline: string;
   /**
    * The station to search around, as the catalog spells it minus the 地铁站 suffix.
    * `/api/v1/filters` resolves it against the generated catalog and drops a tip whose
@@ -105,24 +107,28 @@ export const CITIES: City[] = [
       {
         name: 'Kecun',
         nameCn: '客村',
+        tagline: 'near the fair, better value',
         station: '客村',
         why: 'Two stops from the fair on Line 8, with Line 3 into Tianhe. A lived-in Haizhu neighbourhood with local food, usually better value than Pazhou during fair weeks.',
       },
       {
         name: 'Pazhou',
         nameCn: '琶洲',
+        tagline: 'walk to the fair',
         station: '琶洲',
         why: 'On the fair\'s doorstep: walk to the halls. Mostly new towers with little street life, and the first area to fill up and get dear during the fair, so book early.',
       },
       {
         name: 'Zhujiang New Town',
         nameCn: '珠江新城',
+        tagline: 'CBD, dining',
         station: '珠江新城',
         why: 'The Tianhe CBD: riverside towers facing Canton Tower, big malls and the widest choice of international restaurants. A change at Kecun to reach the fair.',
       },
       {
         name: 'Beijing Road',
         nameCn: '北京路',
+        tagline: 'old town, sights',
         station: '公园前',
         why: 'Old Guangzhou: the Beijing Road pedestrian street, dim sum houses and temples, where Lines 1 and 2 cross. Best for sightseeing; the longest ride to the fair of the four.',
       },
@@ -169,30 +175,35 @@ export const CITIES: City[] = [
       {
         name: 'Futian CBD',
         nameCn: '福田中心区',
+        tagline: 'centre, Futian venue',
         station: '购物公园',
         why: 'Central Shenzhen: the Futian Convention Centre, Coco Park bars and malls, Lines 1 and 3. Pick it for a show in Futian or for city life; Shenzhen World is a long ride from here.',
       },
       {
-        name: 'Shenzhen World area',
+        name: 'Shenzhen World',
         nameCn: '国际会展中心周边',
+        tagline: 'walk to the expo',
         station: '国展',
         why: 'Walk to Shenzhen World, with Lines 12 and 20 at the door and the airport close. A new, quiet district: right for a fair week, far from the rest of the city.',
       },
       {
         name: 'Fuyong',
         nameCn: '福永',
+        tagline: 'direct to the expo',
         station: '福永',
         why: 'Bao\'an\'s established town centre, direct to the expo on Line 12, with more shops and places to eat than the expo district itself.',
       },
       {
-        name: 'Shekou / Sea World',
+        name: 'Shekou',
         nameCn: '蛇口',
+        tagline: 'expats, ferries to HK',
         station: '海上世界',
         why: 'The expat corner of Nanshan: waterfront, Western food, and ferries to Hong Kong airport and Macau from Shekou port.',
       },
       {
         name: 'Luohu',
         nameCn: '罗湖',
+        tagline: 'HK border, cheaper',
         station: '罗湖',
         why: 'At the Lo Wu border crossing to Hong Kong, next to Dongmen shopping. Older, cheaper housing; handy for trips south.',
       },
@@ -235,38 +246,44 @@ export const CITIES: City[] = [
     ],
     areas: [
       {
-        name: 'Former French Concession',
+        name: 'French Concession',
         nameCn: '衡山路–复兴路历史风貌区',
+        tagline: 'leafy, cafés',
         station: '陕西南路',
         why: 'Plane-tree streets, cafés and old lane houses, with three lines at Shaanxi South Road. The most pleasant base for a first visit.',
       },
       {
         name: 'Jing\'an',
         nameCn: '静安',
+        tagline: 'central, shopping',
         station: '静安寺',
         why: 'Central and polished: Jing\'an Temple and West Nanjing Road shopping, with Line 2 running straight to Hongqiao one way and Lujiazui the other.',
       },
       {
         name: 'People\'s Square',
         nameCn: '人民广场',
+        tagline: 'near the Bund',
         station: '人民广场',
         why: 'The hub where Lines 1, 2 and 8 meet, a walk from the Bund. Busy and central rather than charming.',
       },
       {
         name: 'Lujiazui',
         nameCn: '陆家嘴',
+        tagline: 'skyline, direct to SNIEC',
         station: '陆家嘴',
         why: 'The skyline side of the river, business towers and riverside walks, and Line 2 direct to SNIEC at Longyang Road.',
       },
       {
         name: 'Hongqiao',
         nameCn: '虹桥',
+        tagline: 'for NECC, rail, flights',
         station: '虹桥火车站',
         why: 'For the National Exhibition and Convention Center (CIIE): the rail hub and Hongqiao airport next door. An office district, quiet at night.',
       },
       {
         name: 'Longyang Road',
         nameCn: '龙阳路',
+        tagline: 'walk to SNIEC',
         station: '龙阳路',
         why: 'For SNIEC, a short walk away: five metro lines and the Maglev to Pudong airport meet here.',
       },
@@ -324,30 +341,35 @@ export const CITIES: City[] = [
       {
         name: 'Wangfujing',
         nameCn: '王府井',
+        tagline: 'by the Forbidden City',
         station: '王府井',
         why: 'Central: the Forbidden City and Tiananmen within walking distance, Line 1 along Chang\'an Avenue.',
       },
       {
-        name: 'Nanluoguxiang hutongs',
+        name: 'Nanluoguxiang',
         nameCn: '南锣鼓巷',
+        tagline: 'courtyard lanes',
         station: '南锣鼓巷',
         why: 'Courtyard houses and lanes between the Drum Tower and the Houhai lakes. Atmospheric; expect small rooms and thin walls.',
       },
       {
-        name: 'Sanlitun / Workers\' Stadium',
+        name: 'Sanlitun',
         nameCn: '三里屯',
+        tagline: 'nightlife, expats',
         station: '工人体育场',
         why: 'Bars, restaurants and embassies, the most international part of town, on Lines 3 and 17.',
       },
       {
         name: 'Guomao CBD',
         nameCn: '国贸',
+        tagline: 'business, modern',
         station: '国贸',
         why: 'Modern towers on Lines 1 and 10: easy for meetings and for the Line 10 loop, less character.',
       },
       {
-        name: 'Shunyi, by the CIEC',
+        name: 'Shunyi',
         nameCn: '新国展',
+        tagline: 'for CIEC, airport',
         station: '国展',
         why: 'For the China International Exhibition Center, with Line 15 at the door and Capital Airport nearby. Suburban, about 20 km from the centre.',
       },
@@ -405,18 +427,21 @@ export const CITIES: City[] = [
       {
         name: 'Jiefangbei',
         nameCn: '解放碑',
+        tagline: 'downtown, river views',
         station: '小什字',
         why: 'Downtown on the Yuzhong peninsula: Hongyadong, hotpot streets and river views. Steep and dense, so check the floor and whether there is a lift.',
       },
       {
         name: 'Guanyinqiao',
         nameCn: '观音桥',
+        tagline: 'malls, newer, flatter',
         station: '观音桥',
         why: 'Jiangbei\'s commercial heart across the river: big malls, newer buildings and flatter streets.',
       },
       {
         name: 'Yuelai',
         nameCn: '悦来',
+        tagline: 'for the expo center',
         station: '国博中心',
         why: 'For the Chongqing International Expo Center, on Line 6. A quiet new district, closer to the airport than to downtown.',
       },
@@ -469,24 +494,28 @@ export const CITIES: City[] = [
       {
         name: 'Chunxi Road',
         nameCn: '春熙路',
+        tagline: 'centre, nightlife',
         station: '春熙路',
         why: 'The centre: Taikoo Li, shopping and nightlife, where Lines 2 and 3 cross.',
       },
       {
         name: 'Kuanzhai Alley',
         nameCn: '宽窄巷子',
+        tagline: 'old lanes',
         station: '宽窄巷子',
         why: 'Old-town lanes and the teahouses of People\'s Park: calmer evenings, close to the sights.',
       },
       {
         name: 'Century City',
         nameCn: '世纪城',
+        tagline: 'for the expo',
         station: '世纪城',
         why: 'Beside the Century City expo centre in the high-tech zone: new towers, Line 1, and Line 18 express to Tianfu airport.',
       },
       {
-        name: 'Western China Expo City',
+        name: 'Western China Expo',
         nameCn: '西博城',
+        tagline: 'for the expo',
         station: '西博城',
         why: 'For the Western China International Expo City, with Lines 1, 6 and 18 at the door. A new-build district far south of the centre.',
       },
@@ -523,24 +552,28 @@ export const CITIES: City[] = [
       {
         name: 'West Lake east shore',
         nameCn: '湖滨',
+        tagline: 'by West Lake',
         station: '龙翔桥',
         why: 'A short walk to West Lake and the Hubin shopping streets. The classic base; busiest at weekends.',
       },
       {
         name: 'Wulin Square',
         nameCn: '武林广场',
+        tagline: 'central, good value',
         station: '武林广场',
         why: 'Central and practical on Lines 1 and 3, a little back from the lake and often better value.',
       },
       {
         name: 'Qianjiang New Town',
         nameCn: '钱江新城',
+        tagline: 'modern CBD',
         station: '市民中心',
         why: 'The modern CBD on the Qiantang river, with its evening light shows, on Lines 4 and 7.',
       },
       {
-        name: 'Olympic & Expo Center',
+        name: 'Expo Center',
         nameCn: '奥体博览城',
+        tagline: 'for the expo',
         station: '博览中心',
         why: 'For the Hangzhou International Expo Center on the south bank, on Line 6.',
       },
@@ -569,24 +602,28 @@ export const CITIES: City[] = [
       {
         name: 'Bell Tower',
         nameCn: '钟楼',
+        tagline: 'inside the walls',
         station: '钟楼',
         why: 'Inside the city walls: the Muslim Quarter, the wall itself to walk or cycle, Lines 2 and 6.',
       },
       {
-        name: 'Big Wild Goose Pagoda',
+        name: 'Wild Goose Pagoda',
         nameCn: '大雁塔',
+        tagline: 'Tang sights',
         station: '大雁塔',
         why: 'Qujiang: wide avenues, the pagoda fountain show and Tang-themed streets. Calmer than inside the walls.',
       },
       {
         name: 'Xiaozhai',
         nameCn: '小寨',
+        tagline: 'shopping hub, good value',
         station: '小寨',
         why: 'A shopping hub full of students where Lines 2 and 3 cross. Good value, with Line 3 running out to Chanba.',
       },
       {
         name: 'Chanba',
         nameCn: '浐灞',
+        tagline: 'for the expo, green',
         station: '浐灞中心',
         why: 'A green lakeside district near the Xi\'an International Expo Center, on Line 3. Quiet, well out of the centre.',
       },
@@ -623,24 +660,28 @@ export const CITIES: City[] = [
       {
         name: 'Xinjiekou',
         nameCn: '新街口',
+        tagline: 'city centre, shopping',
         station: '新街口',
         why: 'The centre: department stores, Lines 1 and 2, everything a short ride away.',
       },
       {
         name: 'Confucius Temple',
         nameCn: '夫子庙',
+        tagline: 'lively old town',
         station: '夫子庙',
         why: 'The Qinhuai river old town, lanterns and snacks at night. Lively and touristy.',
       },
       {
         name: 'Hexi',
         nameCn: '河西',
+        tagline: 'for the expo, modern',
         station: '奥体东',
         why: 'The modern Hexi district by the Olympic Sports Centre and the Nanjing International Expo Center, on Line 2.',
       },
       {
         name: 'Xuanwu Lake',
         nameCn: '玄武湖',
+        tagline: 'lakeside, central',
         station: '玄武门',
         why: 'The lakeside park and the Ming city wall: quiet, yet central on Line 1.',
       },
@@ -677,30 +718,35 @@ export const CITIES: City[] = [
       {
         name: 'Pingjiang Road',
         nameCn: '平江路',
+        tagline: 'canals and gardens',
         station: '临顿路',
         why: 'Canal lanes in the old town near the classical gardens. Small, characterful places.',
       },
       {
         name: 'Guanqian Street',
         nameCn: '观前街',
+        tagline: 'old-town centre',
         station: '乐桥',
         why: 'The old-town centre where Lines 1 and 4 cross: shopping streets and food.',
       },
       {
         name: 'Jinji Lake',
         nameCn: '金鸡湖',
+        tagline: 'for the expo, SIP',
         station: '时代广场',
         why: 'Suzhou Industrial Park: lakeside skyline, malls, and the Suzhou International Expo Centre a short walk away.',
       },
       {
         name: 'Shantang Street',
         nameCn: '山塘街',
+        tagline: 'canal street',
         station: '山塘街',
         why: 'The postcard canal street toward Tiger Hill, on Line 2. Busy in the evening.',
       },
       {
         name: 'Huaqiao',
         nameCn: '花桥',
+        tagline: 'for the Huaqiao expo',
         station: '花桥',
         why: 'For the Huaqiao International Expo Centre, at the end of Shanghai\'s Line 11, so Shanghai is a fair base for it too.',
       },

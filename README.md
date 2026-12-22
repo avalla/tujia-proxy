@@ -113,17 +113,18 @@ Built for a foreign visitor who knows where they need to be and not much else ab
 - **Price is entered in yuan**, because that is what Tujia filters on, with the euro range
   shown live underneath at the same rate the cards use. A min above the max is caught
   before the search goes out.
-- **Best location** lists, for each of the city's landmarks (the Canton Fair, Shenzhen
-  World, an airport…), the metro lines with a stop within 2 km, with the walk from that
-  stop. Picking one measures distances from that landmark and filters to the whole line,
+- **Best location** opens with **Where to stay**: 3–6 hand-written neighbourhoods per city,
+  each with why in a few words ("Kecun — near the fair, better value"). Picking one searches
+  around its metro station and shows the full reason under the main row ("Why Kecun: Two
+  stops from the fair on Line 8… usually better value than Pazhou during fair weeks"), with
+  its distance to the nearest landmark. The tips live in `areas` in
+  `src/catalog/cities.ts`; one whose station disappears from a regenerated catalog is
+  dropped rather than offered.
+- Below them, **Best location** lists, for each of the city's landmarks (the Canton Fair,
+  Shenzhen World, an airport…), the metro lines with a stop within 2 km, with the walk from
+  that stop. Picking one measures distances from that landmark and filters to the whole line,
   capped at 1.5 km, since Tujia's own "near the line" reaches 4 km out. A station or line
   set by hand in Filters shows here as "Custom".
-- **Where to stay**, inside Filters, gives 3–6 neighbourhoods per city, each with a line on
-  what it is like and who it suits ("Kecun: two stops from the fair on Line 8… usually better
-  value than Pazhou") and its distance to the nearest landmark. **Search …** runs the
-  search around that area's metro station. The tips are hand-written in `areas` in
-  `src/catalog/cities.ts`; one whose station disappears from a regenerated catalog is
-  dropped rather than shown with a dead button.
 - **Everything else waits behind Filters.** A sentence beside the button says what is applied
   ("Within 1.5 km of Line 8 · Kitchen available · Accepts foreign guests"), so the panel never has to
   be opened just to check. The button counts what differs from the defaults; **Clear** puts

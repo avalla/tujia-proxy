@@ -90,7 +90,6 @@ async function loadCatalog(cityId) {
   renderAmenities();
   renderLandmarks();
   renderBestLocation();
-  renderAreas();
   syncLocationHint();
   syncClearButton();
 
@@ -242,11 +241,17 @@ const ADVICE_MAX_KM = 2;
 /** Option value for "a location was set in Filters that this menu does not list". */
 const CUSTOM_LOCATION = 'custom';
 
+/** Option value prefix for a "Where to stay" neighbourhood: `area:<index>`. */
+const AREA_PREFIX = 'area:';
+
 /**
- * "Best location": for each of the city's landmarks, the metro lines that stop near
- * it, closest stop first. Staying anywhere along one means a direct ride there.
- * Straight-line distance over the catalog's own coordinates, the same bd09 points
- * the cards measure with, so the advice and the cards agree.
+ * "Best location", two kinds of advice in one menu:
+ *  - Where to stay: hand-written neighbourhoods from the city registry, each searched
+ *    around the station the server resolved for it. Why it suits shows under the row.
+ *  - For each of the city's landmarks, the metro lines that stop near it, closest stop
+ *    first. Staying anywhere along one means a direct ride there.
+ * Distances are straight lines over the catalog's own coordinates, the same bd09
+ * points the cards measure with, so the advice and the cards agree.
  */
 function renderBestLocation() {
   const sel = $('bestLocation');
@@ -260,6 +265,16 @@ function renderBestLocation() {
     return o;
   };
   add(sel, '', `Anywhere in ${catalog.city.name}`);
+
+  const areas = catalog.city.areas || [];
+  if (areas.length) {
+    const group = document.createElement('optgroup');
+    group.label = 'Where to stay';
+    areas.forEach((area, i) => {
+      add(group, AREA_PREFIX + i, `${area.name} — ${area.tagline}`).title = area.why;
+    });
+    sel.appendChild(group);
+  }
 
   for (const mark of catalog.city.landmarks || []) {
     // Branches repeat a line name; keep the segment whose stop is closest.
@@ -296,63 +311,29 @@ function renderBestLocation() {
   syncBestLocation();
 }
 
-/**
- * "Where to stay": hand-written neighbourhood tips from the city registry, each with
- * the station the server resolved for it. The distance is to the nearest of the
- * city's landmarks, measured like the cards measure, so a trade-fair visitor sees at
- * a glance which areas are a walk and which are a ride.
- */
-function renderAreas() {
-  const list = $('areas');
-  list.textContent = '';
-  const areas = catalog.city.areas || [];
-  $('areas-group').hidden = !areas.length;
-  $('areas-title').textContent = `Where to stay in ${catalog.city.name}`;
-
-  for (const area of areas) {
-    const s = area.station;
-    const stop = s.en.replace(/ Station$/, '');
-    const near = (catalog.city.landmarks || [])
-      .map((mark) => ({ mark, d: kmBetween(s, mark) }))
-      .sort((a, b) => a.d - b.d)[0];
-
-    const li = document.createElement('li');
-    li.className = 'area';
-    li.innerHTML =
-      `<p class="area-head"><strong>${esc(area.name)}</strong> <span lang="zh-CN">${esc(area.nameCn)}</span></p>` +
-      `<p class="area-why">${esc(area.why)}</p>` +
-      `<p class="area-dist">Metro: ${esc(stop)}` +
-      (near ? ` · ${near.d.toFixed(1)} km to ${esc(near.mark.name)}` : '') + '</p>';
-
-    // The station's romanization is often a pinyin run-on ("Zhujiangxincheng"), so the
-    // button names the area and the station goes in the line above.
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'chip suggest-chip';
-    btn.textContent = `Search ${area.name}`;
-    btn.title = `Search around ${s.en} (${s.line})`;
-    btn.addEventListener('click', () => {
-      $('station').value = `${s.en} · ${s.line}`;
-      $('metroLine').value = '';
-      syncLocationHint();
-      syncClearButton();
-      $('search-form').requestSubmit();
-    });
-    li.appendChild(btn);
-    list.appendChild(li);
-  }
-}
-
 /** True while the location filters are exactly a Best location suggestion. */
 const pickedBestLocation = () => !['', CUSTOM_LOCATION].includes($('bestLocation').value);
 
-/** Pick a suggestion: measure from its landmark, filter to its line, keep it walkable. */
+/** The neighbourhood an `area:<index>` option value names, or null. */
+const areaOf = (value) =>
+  value.startsWith(AREA_PREFIX) ? catalog.city.areas[Number(value.slice(AREA_PREFIX.length))] : null;
+
+/**
+ * Pick a suggestion. A neighbourhood searches around its station. A line measures
+ * from its landmark, filters to the line, and keeps it walkable.
+ */
 function onBestLocationChange() {
   const v = $('bestLocation').value;
   if (v === CUSTOM_LOCATION) return setFiltersOpen(true);
   $('station').value = '';
   $('metroLine').value = '';
   $('maxLineKm').value = '';
+  const area = areaOf(v);
+  if (area) {
+    $('station').value = `${area.station.en} · ${area.station.line}`;
+    syncLocationHint();
+    return syncClearButton();
+  }
   if (v) {
     const [key, line] = v.split('|');
     $('landmark').value = key;
@@ -374,11 +355,38 @@ function syncBestLocation() {
   const sel = $('bestLocation');
   if (!sel.options.length) return; // not rendered yet
   const line = $('metroLine').value;
-  const match = line && [...sel.options].find((o) => o.value === `${$('landmark').value}|${line}`);
+  const station = selectedStation();
+  const areaIndex = station ? (catalog.city.areas || []).findIndex((a) => a.station.value === station.value) : -1;
+  const match = areaIndex >= 0
+    ? sel.querySelector(`option[value="${AREA_PREFIX}${areaIndex}"]`)
+    : line && [...sel.options].find((o) => o.value === `${$('landmark').value}|${line}`);
   const custom = sel.querySelector(`option[value="${CUSTOM_LOCATION}"]`);
   const isCustom = !match && Boolean(line || $('station').value.trim());
   custom.hidden = !isCustom;
   sel.value = match ? match.value : isCustom ? CUSTOM_LOCATION : '';
+  syncLocationWhy();
+}
+
+/**
+ * Under the main row, why the picked neighbourhood suits, where its station is, and
+ * how far that is from the nearest landmark, so a fair visitor sees whether it is a
+ * walk or a ride. Hidden for anything that is not a neighbourhood.
+ */
+function syncLocationWhy() {
+  const el = $('location-why');
+  const area = areaOf($('bestLocation').value);
+  el.hidden = !area;
+  if (!area) return;
+  const s = area.station;
+  const near = (catalog.city.landmarks || [])
+    .map((mark) => ({ mark, d: kmBetween(s, mark) }))
+    .sort((a, b) => a.d - b.d)[0];
+  // The station's romanization is often a pinyin run-on ("Zhujiangxincheng"), so it
+  // trails the area's own name rather than standing in for it.
+  el.innerHTML =
+    `<strong>Why ${esc(area.name)}:</strong> ${esc(area.why)} ` +
+    `<span class="where"><span lang="zh-CN">${esc(area.nameCn)}</span> · Metro: ${esc(s.en.replace(/ Station$/, ''))}` +
+    (near ? `, ${near.d.toFixed(1)} km to ${esc(near.mark.name)}` : '') + '.</span>';
 }
 
 /** Whole-line options. Only lines Tujia gives a 全线 filter id for are selectable. */

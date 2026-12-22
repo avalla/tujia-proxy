@@ -127,6 +127,14 @@ body {
 .trip > .trip-price { grid-area: 2 / 4 / auto / span 2; }
 .trip > .trip-nights { grid-area: 3 / 2 / auto / span 2; margin: 0; }
 .trip > .trip-price-hint { grid-area: 3 / 4 / auto / span 2; margin: 0; }
+/* Why the picked neighbourhood suits: a full-width line under everything, so a
+   sentence of advice never squeezes into the location column. */
+.trip > .trip-location-why { grid-area: 4 / 1 / auto / -1; margin: 0; }
+.trip-location-why { font-size: 12.5px; color: var(--ink-2); }
+.trip-location-why strong { color: var(--ink); font-weight: 600; }
+.trip-location-why [lang] { color: var(--ink-3); }
+.trip-location-why .where { color: var(--ink-3); }
+.trip-location-why[hidden] { display: none; }
 
 /* One label over a min–max pair, so the range reads as one value. */
 .price-range { display: flex; align-items: center; gap: 6px; }
@@ -246,18 +254,6 @@ body {
 .panel-summary { display: none; }
 
 /* amenity checkboxes */
-.areas { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.area {
-  padding: 9px 10px 10px;
-  border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2);
-}
-.area p { margin: 0; }
-.area-head { font-size: 13.5px; }
-.area-head span { font-size: 12px; color: var(--ink-3); }
-.area .area-why { margin-top: 2px; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
-.area .area-dist { margin-top: 4px; font-size: 12px; color: var(--ink-3); }
-.area .suggest-chip { margin-top: 8px; }
-
 .amenities { display: flex; flex-direction: column; gap: 6px; }
 .amenities details {
   border: 1px solid var(--line); border-radius: 7px; background: var(--surface-2);
@@ -460,7 +456,8 @@ body {
    length · · | bedrooms
    nights
    price · · | Search
-   price in euros */
+   price in euros
+   why the picked neighbourhood */
 @media (max-width: 1080px) {
   .trip { grid-template-columns: 1fr 1fr 1fr; }
   .trip > .trip-city { grid-area: 1 / 1; }
@@ -474,6 +471,7 @@ body {
   .trip > .trip-price { grid-area: 5 / 1 / auto / span 2; }
   .trip > .trip-search { grid-area: 5 / 3; }
   .trip > .trip-price-hint { grid-area: 6 / 1 / auto / -1; }
+  .trip > .trip-location-why { grid-area: 7 / 1 / auto / -1; }
   .filters { grid-template-columns: 1fr; }
 }
 
@@ -504,10 +502,10 @@ body {
 }
 
 @media (max-width: 640px) {
-  /* Source order, two columns: city, location, in · out, length, nights,
+  /* Source order, two columns: city, location and its why, in · out, length, nights,
      guests · bedrooms, price, euros, Search, the last thing the thumb reaches. */
   .trip { grid-template-columns: 1fr 1fr; padding: 14px; }
-  .trip > .trip-city, .trip > .trip-location, .trip > .trip-stay, .trip > .trip-nights,
+  .trip > .trip-city, .trip > .trip-location, .trip > .trip-location-why, .trip > .trip-stay, .trip > .trip-nights,
   .trip > .trip-price, .trip > .trip-price-hint, .trip > .trip-search { grid-area: auto / 1 / auto / -1; }
   .trip > .trip-in, .trip > .trip-guests { grid-area: auto / 1; }
   .trip > .trip-out, .trip > .trip-beds { grid-area: auto / 2; }

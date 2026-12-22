@@ -1,19 +1,29 @@
 import { Router } from 'express';
-import { CITIES, DEFAULT_CITY_ID, allStations, findCity, getCatalog, hasCatalog, type City } from '../catalog';
+import { CITIES, DEFAULT_CITY_ID, allStations, findCity, getCatalog, hasCatalog, type Area, type CatalogPlace, type City } from '../catalog';
 
 const router = Router();
 
 /**
- * Attach the searchable station each "where to stay" tip names. A tip whose station
- * the catalog no longer has is dropped, so the UI never offers a button that cannot
- * search anything.
+ * Attach the searchable anchor each "where to stay" tip names. A station tip whose
+ * station the catalog no longer has is dropped, so the UI never offers a button that
+ * cannot search anything. A place tip (cities with no metro) becomes a station-shaped
+ * anchor with `place: true`: the search sends both the same way, but the UI must not
+ * put a place into the station field.
  */
-function resolveAreas(city: City) {
+type ResolvedArea = Omit<Area, 'station' | 'place'> & {
+  station: CatalogPlace & { line?: string; place?: true };
+};
+
+function resolveAreas(city: City): ResolvedArea[] {
   const stations = allStations(city.id).filter((s) => s.value);
-  return city.areas.flatMap((area) => {
-    const station = stations.find((s) => s.cn.replace(/(地铁站|站)$/, '') === area.station);
+  return city.areas.flatMap(({ station: name, place, ...area }): ResolvedArea[] => {
+    if (place) {
+      const { value, lng, lat } = place;
+      return [{ ...area, station: { value, cn: area.nameCn, en: area.name, lng, lat, place: true } }];
+    }
+    const station = stations.find((s) => s.cn.replace(/(地铁站|站)$/, '') === name);
     if (!station) {
-      console.warn(`[filters] ${city.slug}: no station "${area.station}" for area "${area.name}"`);
+      console.warn(`[filters] ${city.slug}: no station "${name}" for area "${area.name}"`);
       return [];
     }
     return [{ ...area, station }];

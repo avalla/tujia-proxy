@@ -60,8 +60,16 @@ export interface Area {
    * The station to search around, as the catalog spells it minus the 地铁站 suffix.
    * `/api/v1/filters` resolves it against the generated catalog and drops a tip whose
    * station no longer exists, so a regeneration cannot leave a dead button behind.
+   * Exactly one of `station` and `place` is set.
    */
-  station: string;
+  station?: string;
+  /**
+   * For a city with no metro: a taxonomy place (a 商圈 `8_*` or scenic spot `5_*`) to
+   * search around instead. Tujia takes it as the same type-5 anchor as a station
+   * (verified on Sanya's 大东海 `8_61887`: median distance 0.35 km against 10.8 km
+   * unanchored), so it only needs its value and the coordinates the taxonomy gives.
+   */
+  place?: { value: string; lng: number; lat: number };
   /** One or two sentences: what the area is like and who it suits. */
   why: string;
 }
@@ -92,7 +100,7 @@ export const CITIES: City[] = [
     name: 'Guangzhou',
     nameCn: '广州',
     pinyin: 'guangzhou',
-    summary: 'Southern China\'s trading capital and home of the Canton Fair, held every spring and autumn at the Pazhou complex. Fair visitors stay in Pazhou or Kecun, a few metro stops away; Zhujiang New Town and Beijing Road suit longer stays.',
+    summary: 'Southern China\'s trading capital: Cantonese food, the Pearl River and the old Xiguan streets, plus the Canton Fair every spring and autumn at the Pazhou complex. Fair visitors stay in Pazhou or Kecun; Zhujiang New Town and Beijing Road suit sightseeing and longer stays.',
     // Sniffed from m.tujia.com's own type-1 condition for Guangzhou.
     lng: 113.27100372314453,
     lat: 23.135400772094727,
@@ -143,7 +151,7 @@ export const CITIES: City[] = [
     name: 'Shenzhen',
     nameCn: '深圳',
     pinyin: 'shenzhen',
-    summary: 'China\'s electronics and tech hub, across the border from Hong Kong. The biggest shows run at Shenzhen World in Bao\'an, near the airport and about 30 km from downtown Futian and Luohu, where most listings are.',
+    summary: 'China\'s tech and electronics hub across the border from Hong Kong, with the Huaqiangbei markets, OCT\'s parks and the Shekou waterfront. The big shows run at Shenzhen World in Bao\'an, about 30 km from Futian and Luohu, where most listings are.',
     // Futian CBD, from the 商圈 entry 会展中心/CBD (8_87274) — Tujia's own bd09 point.
     lng: 114.06739,
     lat: 22.536385,
@@ -219,7 +227,7 @@ export const CITIES: City[] = [
     name: 'Shanghai',
     nameCn: '上海',
     pinyin: 'shanghai',
-    summary: 'China\'s largest city and financial centre. The NECC in Hongqiao hosts the biggest fairs, including the Import Expo, and SNIEC in Pudong most of the rest; Jing\'an, People\'s Square and the French Concession are a metro ride from both.',
+    summary: 'China\'s largest city: the Bund, the plane-tree streets of the French Concession and Pudong\'s skyline. The NECC in Hongqiao hosts the biggest fairs, including the Import Expo, and SNIEC in Pudong most of the rest; Jing\'an and People\'s Square are a metro ride from both.',
     // 上海火车站 (4_76335)
     lng: 121.4617,
     lat: 31.25503,
@@ -300,7 +308,7 @@ export const CITIES: City[] = [
     name: 'Beijing',
     nameCn: '北京',
     pinyin: 'beijing',
-    summary: 'The capital: imperial palaces, hutongs and government business. Trade shows run at the New China International Exhibition Centre in Shunyi, out by the Capital airport and far from Wangfujing, Sanlitun and the hutongs.',
+    summary: 'The capital: the Forbidden City, the hutongs and the Great Wall an hour or two out. Trade shows run at the New China International Exhibition Centre in Shunyi, by the Capital airport and far from Wangfujing, Sanlitun and the hutongs where most visitors stay.',
     // 北京火车站 (4_86615)
     lng: 116.4338,
     lat: 39.90977,
@@ -400,7 +408,7 @@ export const CITIES: City[] = [
     name: 'Chongqing',
     nameCn: '重庆',
     pinyin: 'chongqing',
-    summary: 'A steep river city where the Yangtze meets the Jialing, known for hotpot, night views and monorails through buildings. The International Expo Centre is at Yuelai in the north; Jiefangbei is the old centre.',
+    summary: 'A steep river city where the Yangtze meets the Jialing: hotpot, night views, a monorail through a building, and the start of the Yangtze cruises. The International Expo Centre is at Yuelai in the north; Jiefangbei is the old centre.',
     // 重庆火车站 (4_72207)
     lng: 106.5541,
     lat: 29.55601,
@@ -460,7 +468,7 @@ export const CITIES: City[] = [
     name: 'Chengdu',
     nameCn: '成都',
     pinyin: 'chengdu',
-    summary: 'Sichuan\'s capital: teahouses, pandas and some of China\'s best food. Fairs run at Century City in the south and the Western China Expo City further out, both on Line 1; Chunxi Road and Kuanzhai Alley are the lively centre.',
+    summary: 'Sichuan\'s capital: pandas, teahouses and some of China\'s best food, and the way in to Leshan and Jiuzhaigou. Fairs run at Century City in the south and the Western China Expo City further out, both on Line 1; Chunxi Road and Kuanzhai Alley are the lively centre.',
     // 环球中心/世纪城新会展 (8_65359)
     lng: 104.07714,
     lat: 30.562103,
@@ -535,7 +543,7 @@ export const CITIES: City[] = [
     name: 'Hangzhou',
     nameCn: '杭州',
     pinyin: 'hangzhou',
-    summary: 'Alibaba\'s home town, built around West Lake. The International Expo Centre is across the Qiantang River in Xiaoshan; the lake shore and Wulin Square are the classic places to stay, Qianjiang New Town the business one.',
+    summary: 'West Lake, tea villages in the hills and Alibaba\'s home town. The International Expo Centre is across the Qiantang River in Xiaoshan; the lake shore and Wulin Square are the classic places to stay, Qianjiang New Town the business one.',
     // 汽车北站/国际会展中心区域 (8_62476)
     lng: 120.11909,
     lat: 30.323261,
@@ -594,7 +602,7 @@ export const CITIES: City[] = [
     name: "Xi'an",
     nameCn: '西安',
     pinyin: 'xian',
-    summary: 'The ancient capital at the start of the Silk Road: city walls, the Bell Tower and the Terracotta Army an hour east. Stay inside the walls for the sights; Chanba, in the east, is the expo district.',
+    summary: 'The ancient capital at the start of the Silk Road: city walls, the Muslim Quarter and the Terracotta Army an hour east. Stay inside the walls for the sights; Chanba, in the east, is the expo district.',
     // 西安国际会展中心 (5_831880)
     lng: 109.04766,
     lat: 34.34375,
@@ -645,7 +653,7 @@ export const CITIES: City[] = [
     name: 'Nanjing',
     nameCn: '南京',
     pinyin: 'nanjing',
-    summary: 'The old southern capital on the Yangtze, with Ming walls, plane-tree avenues and Purple Mountain. The International Expo Centre is in Hexi, the new town west of the centre; Xinjiekou is the downtown hub.',
+    summary: 'The old southern capital on the Yangtze: Ming walls, the Sun Yat-sen Mausoleum on Purple Mountain and plane-tree avenues. The International Expo Centre is in Hexi, the new town west of the centre; Xinjiekou is the downtown hub between the two.',
     // 南京国际博览中心 (5_4579996)
     lng: 118.721695,
     lat: 31.998175,
@@ -704,7 +712,7 @@ export const CITIES: City[] = [
     name: 'Suzhou',
     nameCn: '苏州',
     pinyin: 'suzhou',
-    summary: 'Canals and classical gardens half an hour from Shanghai by fast train, plus a large industrial park. The International Expo Centre sits by Jinji Lake in that park; Huaqiao, on the Shanghai border, has its own expo centre.',
+    summary: 'Canals and classical gardens half an hour from Shanghai by fast train, beside one of China\'s biggest industrial parks. The International Expo Centre sits by Jinji Lake in that park; the gardens and Pingjiang Road are in the old town to the west.',
     // 苏州国际博览中心 (5_700724)
     lng: 120.71379,
     lat: 31.330019,
@@ -770,7 +778,7 @@ export const CITIES: City[] = [
     name: 'Xiamen',
     nameCn: '厦门',
     pinyin: 'xiamen',
-    summary: 'An island port on the Taiwan Strait, with a long seafront, Gulangyu island and mild winters. The exhibition centre on the east coast hosts CIFIT and the Stone Fair; the old town around Zhongshan Road is on the far side of the island.',
+    summary: 'An island port on the Taiwan Strait with a long seafront, Gulangyu island and mild winters. The exhibition centre on the east coast hosts CIFIT and the Stone Fair; the old town around Zhongshan Road, by the Gulangyu ferries, is on the far side of the island.',
     // 厦门国际会展中心 (5_5262)
     lng: 118.19018,
     lat: 24.473322,
@@ -830,7 +838,7 @@ export const CITIES: City[] = [
     name: 'Dongguan',
     nameCn: '东莞',
     pinyin: 'dongguan',
-    summary: 'The factory city between Guangzhou and Shenzhen, known for furniture, garments and electronics. The Houjie exhibition centre hosts the Famous Furniture Fair; Humen has the high-speed station and the garment markets.',
+    summary: 'The factory city between Guangzhou and Shenzhen, known for furniture, garments and electronics, and for the Opium War forts at Humen. The Houjie exhibition centre hosts the Famous Furniture Fair; Songshan Lake is its green tech park.',
     // 国际展览中心 (商圈 8_810475), the Houjie exhibition centre
     lng: 113.6628,
     lat: 22.908443,
@@ -961,7 +969,7 @@ export const CITIES: City[] = [
     name: 'Yiwu (Jinhua)',
     nameCn: '金华',
     pinyin: 'jinhua',
-    summary: 'The world\'s biggest small-commodities market: tens of thousands of wholesale stalls in the International Trade City. Tujia files Yiwu under Jinhua, so a search covers the whole prefecture; the areas below keep you in Yiwu.',
+    summary: 'The world\'s biggest small-commodities market, with tens of thousands of wholesale stalls, a busy night market and Middle Eastern food streets. Tujia files Yiwu under Jinhua, so a search covers the whole prefecture; the areas below keep you in Yiwu.',
     // 义乌国际商贸城 (17_2564458)
     lng: 120.11349,
     lat: 29.340948,
@@ -1020,6 +1028,688 @@ export const CITIES: City[] = [
         tagline: 'trains to Hangzhou',
         station: '义乌高铁站',
         why: 'At the high-speed station: trains to Hangzhou in well under an hour and to Shanghai in about two, and the Jinyidong line into town.',
+      },
+    ],
+  },
+  {
+    id: '64',
+    slug: 'harbin',
+    name: 'Harbin',
+    nameCn: '哈尔滨',
+    pinyin: 'haerbin',
+    summary: 'China\'s far-north city of Russian-era streets and the Ice and Snow World, open each winter from late December, when nights reach −25 °C. Central Avenue in the old town is the classic base; the convention centre in the east hosts the summer trade fair, and the fast trains run from Harbin West.',
+    // 哈尔滨冰雪大世界 (5_91101)
+    lng: 126.569,
+    lat: 45.78295,
+    landmarks: [
+      {
+        // The winter ice-sculpture park on Sun Island, open late December to February.
+        key: 'ice-world',
+        name: 'Harbin Ice and Snow World',
+        nameCn: '哈尔滨冰雪大世界',
+        value: '5_91101',
+        lng: 126.569,
+        lat: 45.78295,
+      },
+      {
+        // The China-Harbin International Economic and Trade Fair runs here each summer.
+        key: 'harbin-expo',
+        name: 'Harbin International Convention & Exhibition Center',
+        nameCn: '哈尔滨国际会展中心',
+        value: '5_443034',
+        lng: 126.70935,
+        lat: 45.76028,
+      },
+      {
+        key: 'central-avenue',
+        name: 'Central Avenue',
+        nameCn: '中央大街',
+        value: '5_91027',
+        lng: 126.62498,
+        lat: 45.78147,
+      },
+      {
+        // High-speed trains to Beijing and Shenyang.
+        key: 'harbin-west',
+        name: 'Harbin West Railway Station',
+        nameCn: '哈尔滨西站',
+        value: '4_3814',
+        lng: 126.58435,
+        lat: 45.713,
+      },
+      {
+        key: 'taiping-airport',
+        name: 'Taiping International Airport',
+        nameCn: '太平机场',
+        value: '2_759259',
+        lng: 126.25787,
+        lat: 45.632206,
+      },
+    ],
+    areas: [
+      {
+        name: 'Central Avenue',
+        nameCn: '中央大街',
+        tagline: 'Russian old town',
+        station: '中央大街',
+        why: 'The pedestrian street of baroque and Russian façades, St Sophia Cathedral and the Songhua riverfront, on Line 2. The most atmospheric base, two stops from the Ice and Snow World.',
+      },
+      {
+        name: 'Songbei',
+        nameCn: '松北',
+        tagline: 'by the ice park',
+        station: '冰雪大世界',
+        why: 'Songbei, across the Songhua from the old town: the ice park is a short walk from its own Line 2 stop. Newer and quieter, handy for evening visits when the sculptures are lit.',
+      },
+      {
+        name: 'Harbin Station',
+        nameCn: '哈尔滨站',
+        tagline: 'trains, cheaper',
+        station: '哈尔滨站',
+        why: 'Around the main railway station and the Gogol Street shops in Nangang, on Line 2. Practical for trains and usually cheaper than the old town.',
+      },
+      {
+        name: 'Harbin West',
+        nameCn: '哈尔滨西站',
+        tagline: 'fast trains',
+        station: '哈尔滨西站',
+        why: 'The modern district around the high-speed station and Wanda Plaza, on Line 3. Best for an early train; far from the old town.',
+      },
+      {
+        name: 'Expo area',
+        nameCn: '会展中心',
+        tagline: 'summer trade fair',
+        station: '会展中心',
+        why: 'Beside the convention centre and the provincial government in eastern Nangang, on Line 3. For fairs and business visits; the old town is 25 minutes away.',
+      },
+    ],
+  },
+  {
+    id: '1',
+    slug: 'sanya',
+    name: 'Sanya',
+    nameCn: '三亚',
+    pinyin: 'sanya',
+    summary: 'Hainan\'s tropical beach resort, China\'s warmest winter escape and a duty-free shopping hub, with big conference hotels. Sanya Bay is the long city beach, Dadonghai the lively central one; Yalong Bay and Haitang Bay hold the resorts further east.',
+    // 三亚湾 (5_30276187)
+    lng: 109.49051,
+    lat: 18.273952,
+    landmarks: [
+      {
+        key: 'sanya-bay',
+        name: 'Sanya Bay',
+        nameCn: '三亚湾',
+        value: '5_30276187',
+        lng: 109.49051,
+        lat: 18.273952,
+      },
+      {
+        key: 'phoenix-airport',
+        name: 'Sanya Phoenix International Airport',
+        nameCn: '三亚凤凰国际机场',
+        value: '2_808729',
+        lng: 109.42116,
+        lat: 18.309395,
+      },
+      {
+        // Round-the-island high-speed trains to Haikou.
+        key: 'sanya-station',
+        name: 'Sanya Railway Station',
+        nameCn: '三亚火车站',
+        value: '4_808786',
+        lng: 109.4993,
+        lat: 18.30214,
+      },
+    ],
+    // No metro: each area is anchored on a place from the taxonomy instead of a station.
+    areas: [
+      {
+        name: 'Dadonghai',
+        nameCn: '大东海',
+        tagline: 'lively central beach',
+        place: { value: '8_61887', lng: 109.529755, lat: 18.229273 }, // 大东海
+        why: 'A sheltered beach between the city and the resorts, ringed with restaurants, bars and apartments. Lively and walkable, with buses and taxis everywhere.',
+      },
+      {
+        name: 'Sanya Bay',
+        nameCn: '三亚湾',
+        tagline: 'city beach, sunsets',
+        place: { value: '8_61879', lng: 109.500984, lat: 18.264772 }, // 三亚湾椰梦长廊
+        why: 'The coconut-lined promenade facing the sunset, close to the city centre, the night markets and the airport. Plenty of apartments with sea views.',
+      },
+      {
+        name: 'Yalong Bay',
+        nameCn: '亚龙湾',
+        tagline: 'resorts, clear sea',
+        place: { value: '8_61881', lng: 109.65199, lat: 18.236607 }, // 亚龙湾
+        why: 'The clearest water and the big international resort hotels, 25 km east of the city. Self-contained and quiet; taxis for everything else.',
+      },
+      {
+        name: 'Haitang Bay',
+        nameCn: '海棠湾',
+        tagline: 'resorts, duty-free',
+        place: { value: '8_61889', lng: 109.75753, lat: 18.377083 }, // 海棠湾
+        why: 'The newest resort strip, with Atlantis and the giant duty-free mall. Far from the city, best for a resort stay rather than exploring.',
+      },
+    ],
+  },
+  {
+    id: '255',
+    slug: 'haikou',
+    name: 'Haikou',
+    nameCn: '海口',
+    pinyin: 'haikou',
+    summary: 'Hainan\'s capital on the island\'s north coast, with arcaded qilou streets, the ferries to the mainland and the convention centre that hosts the China International Consumer Products Expo. Quieter and cheaper than Sanya.',
+    // 海南国际会议展览中心 (5_461069)
+    lng: 110.199,
+    lat: 20.063295,
+    landmarks: [
+      {
+        // Home of the China International Consumer Products Expo (CICPE).
+        key: 'hicec',
+        name: 'Hainan International Convention & Exhibition Center',
+        nameCn: '海南国际会议展览中心',
+        value: '5_461069',
+        lng: 110.199,
+        lat: 20.063295,
+      },
+      {
+        key: 'meilan-airport',
+        name: 'Meilan International Airport',
+        nameCn: '美兰机场',
+        value: '2_2460',
+        lng: 110.47293,
+        lat: 19.94831,
+      },
+      {
+        key: 'haikou-east',
+        name: 'Haikou East Railway Station',
+        nameCn: '海口东火车站',
+        value: '4_106009',
+        lng: 110.349495,
+        lat: 19.989668,
+      },
+    ],
+    // No metro: each area is anchored on a place from the taxonomy instead of a station.
+    areas: [
+      {
+        name: 'West Coast',
+        nameCn: '西海岸',
+        tagline: 'beach, by the expo',
+        place: { value: '8_105930', lng: 110.20668, lat: 20.052128 }, // 西海岸/会展中心/五源河
+        why: 'The western seafront around the convention centre and Wuyuan River: beach promenade, newer apartments, and the expo on the doorstep.',
+      },
+      {
+        name: 'Qilou old town',
+        nameCn: '骑楼老街',
+        tagline: 'arcades, food',
+        place: { value: '8_68276997', lng: 110.34879, lat: 20.048462 }, // 世纪大桥/骑楼老街/解放西
+        why: 'The restored arcaded streets by the Century Bridge: Nanyang-style shophouses, Hainanese food and the old port, in the middle of the city.',
+      },
+      {
+        name: 'Haidian Island',
+        nameCn: '海甸岛',
+        tagline: 'riverside, local',
+        place: { value: '8_105933', lng: 110.344986, lat: 20.064936 }, // 海甸岛/海南大学
+        why: 'An island district across the river from the centre, home to Hainan University: everyday Haikou, riverside walks and good-value stays.',
+      },
+      {
+        name: 'City centre',
+        nameCn: '市中心',
+        tagline: 'malls, duty-free',
+        place: { value: '8_812311', lng: 110.35529, lat: 20.02449 }, // 省政府/市中心/日月广场免税店
+        why: 'Around the government district and Riyue Square, with the city\'s duty-free mall. Central for taxis to the airport, the station and the expo.',
+      },
+    ],
+  },
+  {
+    id: '32',
+    slug: 'guilin',
+    name: 'Guilin',
+    nameCn: '桂林',
+    pinyin: 'guilin',
+    summary: 'Karst peaks along the Li River. Guilin city has Elephant Trunk Hill and the lakes; most visitors also spend a few nights in Yangshuo, about an hour south, for the river, cycling along the Yulong and the 20-yuan-note view at Xingping.',
+    // 象鼻山景区 (5_78106)
+    lng: 110.30257,
+    lat: 25.274603,
+    landmarks: [
+      {
+        key: 'elephant-hill',
+        name: 'Elephant Trunk Hill',
+        nameCn: '象鼻山景区',
+        value: '5_78106',
+        lng: 110.30257,
+        lat: 25.274603,
+      },
+      {
+        // Yangshuo is a county of Guilin; Tujia lists it under the city.
+        key: 'yangshuo-west-street',
+        name: 'Yangshuo West Street',
+        nameCn: '阳朔西街',
+        value: '5_757018',
+        lng: 110.50109,
+        lat: 24.780962,
+      },
+      {
+        key: 'liangjiang-airport',
+        name: 'Liangjiang International Airport',
+        nameCn: '桂林两江国际机场',
+        value: '2_757033',
+        lng: 110.05304,
+        lat: 25.222225,
+      },
+      {
+        key: 'guilin-north',
+        name: 'Guilin North Railway Station',
+        nameCn: '桂林北火车站',
+        value: '4_78181',
+        lng: 110.3084,
+        lat: 25.33537,
+      },
+    ],
+    // No metro: each area is anchored on a place from the taxonomy instead of a station.
+    areas: [
+      {
+        name: 'City centre',
+        nameCn: '两江四湖',
+        tagline: 'lakes, Elephant Hill',
+        place: { value: '8_78018', lng: 110.30176, lat: 25.283472 }, // 城中心/象鼻山/两江四湖
+        why: 'Guilin\'s centre around the Two Rivers and Four Lakes, with Elephant Trunk Hill, the night cruises and Zhengyang pedestrian street within walking distance.',
+      },
+      {
+        name: 'Yangshuo',
+        nameCn: '阳朔西街',
+        tagline: 'bars, river trips',
+        place: { value: '8_810151', lng: 110.50109, lat: 24.780962 }, // 西街/阳朔公园商业区
+        why: 'Yangshuo town\'s busy centre: West Street\'s bars and restaurants, bike hire, and the base for Li River boats. Noisy at night.',
+      },
+      {
+        name: 'Yulong River',
+        nameCn: '遇龙河',
+        tagline: 'countryside, cycling',
+        place: { value: '8_810235', lng: 110.497574, lat: 24.740482 }, // 遇龙河国家级旅游度假区
+        why: 'Guesthouses among rice fields and karst peaks outside Yangshuo, by the bamboo-raft river. The quiet, scenic choice; you will want a bike or taxi.',
+      },
+      {
+        name: 'Xingping',
+        nameCn: '兴坪古镇',
+        tagline: 'quiet Li River village',
+        place: { value: '5_4265', lng: 110.53895, lat: 24.923286 }, // 兴坪古镇
+        why: 'An old river town upstream of Yangshuo, by the 20-yuan-note view. Calm evenings and early-morning river light.',
+      },
+    ],
+  },
+  {
+    id: '31',
+    slug: 'kunming',
+    name: 'Kunming',
+    nameCn: '昆明',
+    pinyin: 'kunming',
+    summary: 'Yunnan\'s \'Spring City\', mild all year at 1,900 m: Green Lake, Dianchi Lake, and the gateway to Dali, Lijiang and Xishuangbanna. The China–South Asia Expo runs at the Dianchi convention centre; fast trains leave from Kunming South, far out in Chenggong.',
+    // 昆明滇池国际会展中心 (8_77635)
+    lng: 102.71432,
+    lat: 24.94825,
+    landmarks: [
+      {
+        // China–South Asia Expo venue.
+        key: 'dianchi-expo',
+        name: 'Dianchi International Convention & Exhibition Center',
+        nameCn: '昆明滇池国际会展中心',
+        value: '8_77635',
+        lng: 102.71432,
+        lat: 24.94825,
+      },
+      {
+        key: 'green-lake',
+        name: 'Green Lake Park',
+        nameCn: '翠湖公园',
+        value: '5_3947',
+        lng: 102.71017,
+        lat: 25.054743,
+      },
+      {
+        // High-speed trains to Dali, Lijiang and the rest of China.
+        key: 'kunming-south',
+        name: 'Kunming South Railway Station',
+        nameCn: '昆明南站',
+        value: '4_10198',
+        lng: 102.868996,
+        lat: 24.876596,
+      },
+      {
+        key: 'changshui-airport',
+        name: 'Changshui International Airport',
+        nameCn: '昆明长水国际机场',
+        value: '2_77902',
+        lng: 102.93866,
+        lat: 25.106382,
+      },
+    ],
+    areas: [
+      {
+        name: 'Green Lake',
+        nameCn: '翠湖',
+        tagline: 'old centre, lakeside',
+        station: '华山西路',
+        why: 'The leafy old centre around Green Lake, with the university quarter\'s cafés and the gulls in winter. The nicest place to stay, on Line 5.',
+      },
+      {
+        name: 'Nanping Street',
+        nameCn: '南屏步行街',
+        tagline: 'shops, food',
+        station: '五一路',
+        why: 'The pedestrian heart of the old city, by the Jinma Biji arches: shops, Yunnan food and the Lines 3 and 5 interchange.',
+      },
+      {
+        name: 'Expo area',
+        nameCn: '滇池会展',
+        tagline: 'by the expo',
+        station: '滇池国际会展中心',
+        why: 'Next to the convention centre on Line 5, near the Dianchi shore. Best for the expo; quiet in the evening.',
+      },
+      {
+        name: 'Kunming South',
+        nameCn: '昆明南站',
+        tagline: 'fast trains',
+        station: '昆明南火车站',
+        why: 'By the high-speed station in Chenggong, on Lines 1 and 4. Only worth it for an early train: the centre is 40 minutes away.',
+      },
+    ],
+  },
+  {
+    id: '36',
+    slug: 'dali',
+    name: 'Dali',
+    nameCn: '大理',
+    pinyin: 'dali',
+    summary: 'The walled old town under the Cangshan range, beside Erhai Lake, at 2,000 m. Stay in the old town for its lanes and cafés, or by the lake at Caicun or Shuanglang for the views; the station and the airport are in Xiaguan, south of the lake.',
+    // 大理古城 (8_20)
+    lng: 100.17163,
+    lat: 25.701141,
+    landmarks: [
+      {
+        key: 'dali-old-town',
+        name: 'Dali Old Town',
+        nameCn: '大理古城',
+        value: '8_20',
+        lng: 100.17163,
+        lat: 25.701141,
+      },
+      {
+        // Fast trains to Kunming and Lijiang.
+        key: 'dali-station',
+        name: 'Dali Railway Station',
+        nameCn: '大理站',
+        value: '4_3677',
+        lng: 100.25659,
+        lat: 25.594997,
+      },
+      {
+        key: 'dali-airport',
+        name: 'Dali Airport',
+        nameCn: '大理凤仪机场',
+        value: '2_757345',
+        lng: 100.32785,
+        lat: 25.652288,
+      },
+    ],
+    // No metro: each area is anchored on a place from the taxonomy instead of a station.
+    areas: [
+      {
+        name: 'Old town',
+        nameCn: '大理古城',
+        tagline: 'walled town, cafés',
+        place: { value: '8_20', lng: 100.17163, lat: 25.701141 }, // 大理古城
+        why: 'Inside the walls: stone lanes, guesthouses with courtyards, cafés and Bai architecture. The most convenient base, a short ride from the lake.',
+      },
+      {
+        name: 'Caicun',
+        nameCn: '才村',
+        tagline: 'lakeside, near town',
+        place: { value: '8_79058', lng: 100.200485, lat: 25.725004 }, // 才村/龙龛码头
+        why: 'A village on the Erhai shore a few kilometres from the old town, by the lakeside cycling path. Water views with the old town close by.',
+      },
+      {
+        name: 'Shuanglang',
+        nameCn: '双廊',
+        tagline: 'lake views, east shore',
+        place: { value: '8_79051', lng: 100.19736, lat: 25.912544 }, // 双廊风景区
+        why: 'A fishing village turned boutique-hotel strip on the east shore, facing the Cangshan range. Spectacular views; about an hour\'s drive from the station.',
+      },
+      {
+        name: 'Xizhou',
+        nameCn: '喜洲古镇',
+        tagline: 'Bai village, rice fields',
+        place: { value: '8_810337', lng: 100.13722, lat: 25.856047 }, // 喜洲古镇
+        why: 'An old Bai merchant town among rice fields north of the old town, known for its courtyard mansions and baba flatbread. Calm and rural.',
+      },
+    ],
+  },
+  {
+    id: '12',
+    slug: 'lijiang',
+    name: 'Lijiang',
+    nameCn: '丽江',
+    pinyin: 'lijiang',
+    summary: 'The Naxi old town of canals and wooden houses at 2,400 m, below Jade Dragon Snow Mountain. Dayan, the main old town, is lively and crowded; Shuhe and Baisha are quieter; Lugu Lake is a long drive north.',
+    // 丽江古城 (5_67599)
+    lng: 100.24205,
+    lat: 26.876465,
+    landmarks: [
+      {
+        key: 'lijiang-old-town',
+        name: 'Lijiang Old Town',
+        nameCn: '丽江古城',
+        value: '5_67599',
+        lng: 100.24205,
+        lat: 26.876465,
+      },
+      {
+        key: 'jade-dragon',
+        name: 'Jade Dragon Snow Mountain',
+        nameCn: '玉龙雪山度假区',
+        value: '8_67555',
+        lng: 100.26128,
+        lat: 27.097145,
+      },
+      {
+        key: 'lijiang-station',
+        name: 'Lijiang Railway Station',
+        nameCn: '丽江火车站',
+        value: '4_67750',
+        lng: 100.25881,
+        lat: 26.816599,
+      },
+      {
+        key: 'sanyi-airport',
+        name: 'Lijiang Sanyi International Airport',
+        nameCn: '丽江三义国际机场',
+        value: '2_755476',
+        lng: 100.25304,
+        lat: 26.677172,
+      },
+    ],
+    // No metro: each area is anchored on a place from the taxonomy instead of a station.
+    areas: [
+      {
+        name: 'Dayan old town',
+        nameCn: '丽江古城',
+        tagline: 'the main old town',
+        place: { value: '8_67550', lng: 100.24205, lat: 26.876465 }, // 丽江古城
+        why: 'The canal-lined Naxi town: courtyard guesthouses, Sifang Square and endless lanes. Busy and lively; cars stay outside, so expect to carry bags in.',
+      },
+      {
+        name: 'Shuhe',
+        nameCn: '束河古镇',
+        tagline: 'quieter old town',
+        place: { value: '8_67553', lng: 100.21389, lat: 26.921005 }, // 束河古镇
+        why: 'A smaller old town 4 km north-west of Dayan, with streams, cafés and calmer evenings. Closer to the road to the snow mountain.',
+      },
+      {
+        name: 'Baisha',
+        nameCn: '白沙古镇',
+        tagline: 'village, mountain views',
+        place: { value: '5_755479', lng: 100.22471, lat: 26.96009 }, // 白沙古镇
+        why: 'A Naxi village at the foot of Jade Dragon Snow Mountain, with old murals and a few courtyard stays. Peaceful and rural.',
+      },
+      {
+        name: 'City centre',
+        nameCn: '丽江市区',
+        tagline: 'modern, cheaper',
+        place: { value: '8_67549', lng: 100.23234, lat: 26.883196 }, // 丽江市区
+        why: 'The modern town around the old town: cheaper hotels, supermarkets and easy taxis, ten minutes from the old town gates.',
+      },
+    ],
+  },
+  {
+    id: '8',
+    slug: 'qingdao',
+    name: 'Qingdao',
+    nameCn: '青岛',
+    pinyin: 'qingdao',
+    summary: 'A seaside city of German-era streets, beaches and Tsingtao beer. Shinan along the coast, from Zhanqiao Pier to May Fourth Square, is the place to stay; the convention centre is by Shilaoren beach, and the new Jiaodong airport is far out to the north-west.',
+    // 栈桥 (5_63595)
+    lng: 120.32478,
+    lat: 36.067577,
+    landmarks: [
+      {
+        key: 'zhanqiao',
+        name: 'Zhanqiao Pier',
+        nameCn: '栈桥',
+        value: '5_63595',
+        lng: 120.32478,
+        lat: 36.067577,
+      },
+      {
+        key: 'qingdao-expo',
+        name: 'Qingdao International Convention Center',
+        nameCn: '国际会展中心/石老人海水浴场',
+        value: '8_809275',
+        lng: 120.480644,
+        lat: 36.109573,
+      },
+      {
+        key: 'jiaodong-airport',
+        name: 'Jiaodong International Airport',
+        nameCn: '胶东国际机场',
+        value: '2_30237283',
+        lng: 120.099594,
+        lat: 36.36853,
+      },
+      {
+        key: 'qingdao-north',
+        name: 'Qingdao North Railway Station',
+        nameCn: '青岛火车北站',
+        value: '4_64082',
+        lng: 120.3813,
+        lat: 36.17535,
+      },
+    ],
+    areas: [
+      {
+        name: 'Zhanqiao',
+        nameCn: '栈桥',
+        tagline: 'old town, the pier',
+        station: '青岛站',
+        why: 'The old German quarter by the pier and Qingdao Station: the cathedral, Zhongshan Road and the seafront, on Lines 1 and 3.',
+      },
+      {
+        name: 'Badaguan',
+        nameCn: '八大关',
+        tagline: 'villas, quiet beaches',
+        station: '汇泉广场',
+        why: 'Tree-lined streets of 1930s villas by the First Bathing Beach, on Line 3. The prettiest part of the coast and calm at night.',
+      },
+      {
+        name: 'May Fourth Square',
+        nameCn: '五四广场',
+        tagline: 'modern seafront',
+        station: '五四广场',
+        why: 'The modern waterfront by the Olympic Sailing Centre, with malls and night views, where Lines 2, 3 and 8 meet.',
+      },
+      {
+        name: 'Taidong',
+        nameCn: '台东',
+        tagline: 'beer street, markets',
+        station: '台东',
+        why: 'The busy local shopping district with the Tsingtao Beer Street and museum, on Lines 1 and 2. Good value and full of food.',
+      },
+      {
+        name: 'Expo area',
+        nameCn: '会展中心',
+        tagline: 'fairs, Shilaoren beach',
+        station: '会展中心',
+        why: 'Next to the convention centre and Shilaoren beach in Laoshan, on Line 11 and a short walk from Line 2. Good for a fair with a swim; the old town is 40 minutes away.',
+      },
+    ],
+  },
+  {
+    id: '342',
+    slug: 'zhangjiajie',
+    name: 'Zhangjiajie',
+    nameCn: '张家界',
+    pinyin: 'zhangjiajie',
+    summary: 'The sandstone pillar forests of Wulingyuan, which inspired Avatar\'s floating mountains, plus Tianmen Mountain right above the city. Stay in Wulingyuan for the national park gates, or in the city for Tianmen Mountain and the trains.',
+    // 张家界国家森林公园 (5_753280)
+    lng: 110.47145,
+    lat: 29.360682,
+    landmarks: [
+      {
+        key: 'forest-park',
+        name: 'Zhangjiajie National Forest Park',
+        nameCn: '张家界国家森林公园',
+        value: '5_753280',
+        lng: 110.47145,
+        lat: 29.360682,
+      },
+      {
+        // The cable car starts in the city centre.
+        key: 'tianmen-cableway',
+        name: 'Tianmen Mountain Cableway',
+        nameCn: '天门山索道',
+        value: '5_109731',
+        lng: 110.490326,
+        lat: 29.118088,
+      },
+      {
+        key: 'zhangjiajie-west',
+        name: 'Zhangjiajie West Railway Station',
+        nameCn: '张家界西站',
+        value: '4_455149',
+        lng: 110.47002,
+        lat: 29.17341,
+      },
+      {
+        key: 'hehua-airport',
+        name: 'Hehua International Airport',
+        nameCn: '张家界荷花国际机场',
+        value: '2_798910',
+        lng: 110.45377,
+        lat: 29.107681,
+      },
+    ],
+    // No metro: each area is anchored on a place from the taxonomy instead of a station.
+    areas: [
+      {
+        name: 'Wulingyuan',
+        nameCn: '武陵源',
+        tagline: 'by the park gates',
+        place: { value: '8_812839', lng: 110.4698, lat: 29.355856 }, // 武陵源/森林公园景区
+        why: 'The town at the gates of the national park, 40 minutes from the city: start early, beat the crowds, and come back to dinner without a long ride.',
+      },
+      {
+        name: 'City centre',
+        nameCn: '张家界市区',
+        tagline: 'Tianmen, trains',
+        place: { value: '8_812836', lng: 110.48588, lat: 29.120916 }, // 张家界市区
+        why: 'Downtown Zhangjiajie, where the Tianmen Mountain cable car starts and the stations are. Best for Tianmen and onward travel.',
+      },
+      {
+        name: 'Dayong old town',
+        nameCn: '大庸古城',
+        tagline: 'night sights',
+        place: { value: '8_68332350', lng: 110.46296, lat: 29.150377 }, // 七十二奇楼/大庸古城
+        why: 'The rebuilt old town and the Seventy-Two Strange Towers in the city: lit up at night, with restaurants all around.',
       },
     ],
   },

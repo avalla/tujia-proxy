@@ -4,7 +4,7 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ## What this is
 
-An English-language proxy over Tujia (途家, m.tujia.com), a Chinese short-term rental site, built around trade-fair accommodation: Guangzhou for the Canton Fair, Shenzhen for the Shenzhen World shows. There is no public Tujia API — everything here is reverse-engineered from the mobile web app's XHR traffic.
+An English-language proxy over Tujia (途家, m.tujia.com), a Chinese short-term rental site, built first around trade-fair accommodation (Guangzhou for the Canton Fair, Shenzhen for the Shenzhen World shows) and now for **both business travellers and tourists**: every city's summary and "Where to stay" areas should serve someone at a fair or market and someone sightseeing, and nothing should default to fair-only assumptions. There is no public Tujia API — everything here is reverse-engineered from the mobile web app's XHR traffic.
 
 Every city-specific fact lives in one of two places, and nowhere else:
 
@@ -15,7 +15,7 @@ Every city-specific fact lives in one of two places, and nowhere else:
 
 ### Cities currently registered
 
-All fourteen are generated: **4,095 metro stations, 1,375 filters, no CJK left in any English field.**
+All twenty-three are generated: **4,482 metro stations, 2,247 filters, no CJK left in any English field.** Fourteen are trade-fair cities; the other nine (Harbin onward) are there for the trip itself.
 
 | city | id | metro lines / stations | districts | landmarks |
 |---|---|---|---|---|
@@ -33,13 +33,22 @@ All fourteen are generated: **4,095 metro stations, 1,375 filters, no CJK left i
 | Dongguan | 73 | 2 / 40 | 32 | 2 |
 | Foshan | 68 | 5 / 84 | 5 | 3 |
 | Yiwu (Jinhua) | 113 | 2 / 30 | 9 | 3 |
+| Harbin | 64 | 3 / 78 | 18 | 4 |
+| Sanya | 1 | 0 / 0 | 5 | 3 |
+| Haikou | 255 | 0 / 0 | 4 | 3 |
+| Guilin | 32 | 0 / 0 | 17 | 4 |
+| Kunming | 31 | 6 / 115 | 14 | 4 |
+| Dali | 36 | 0 / 0 | 12 | 3 |
+| Lijiang | 12 | 0 / 0 | 5 | 4 |
+| Qingdao | 8 | 8 / 193 | 10 | 4 |
+| Zhangjiajie | 342 | 0 / 0 | 4 | 4 |
 
-Ids come from Tujia's city list, `POST /bnbapp-node-h5/h5/city/bnb/` with body `{}`: it answers **without a session** and lists ~1,200 cities (`cityId`, `cityName`, `pinYin`, lng/lat); the known ids all match it. Found in `main.<hash>.js` of the m.tujia.com bundle (it is gzip-served). **Yiwu is not a city to Tujia**: it is a county-level city under Jinhua `113`, so the registry entry is Jinhua (`nameCn: '金华'`, which is what payloads say) with Yiwu's market, expo and station as landmarks. Useful ones **not** registered: Qingdao 8, Wuxi 14, Ningbo 16, Dalian 18, Jinan 19, Kunming 31, Guilin 32, Wuhan 55, Tianjin 66, Zhongshan 74, Sanya 1, Yantai 44. Weihai is 30 — the id this repo once shipped as Shenzhen.
+Ids come from Tujia's city list, `POST /bnbapp-node-h5/h5/city/bnb/` with body `{}`: it answers **without a session** and lists ~1,200 cities (`cityId`, `cityName`, `pinYin`, lng/lat); the known ids all match it. Found in `main.<hash>.js` of the m.tujia.com bundle (it is gzip-served). **Yiwu is not a city to Tujia**: it is a county-level city under Jinhua `113`, so the registry entry is Jinhua (`nameCn: '金华'`, which is what payloads say) with Yiwu's market, expo and station as landmarks. Hainan is not one city either: Sanya `1` and Haikou `255` are separate entries, and Yangshuo sits under Guilin `32`. Useful ones **not** registered: Wuxi 14, Ningbo 16, Dalian 18, Jinan 19, Wuhan 55, Tianjin 66, Zhongshan 74, Yantai 44, Huangshan 6, Lhasa 389, Xishuangbanna 58. Weihai is 30 — the id this repo once shipped as Shenzhen.
 
 ### Adding a city
 
 1. Look the id up in the city list above — **the ids are not guessable.** The original `routes/cities.ts` shipped four guesses and three were wrong: `30` is Weihai, not Shenzhen. Verified: `45` = Guangzhou, `48` = Beijing, `49` = Shenzhen.
-2. Add the entry to `CITIES` in `src/catalog/cities.ts`, with at least one landmark lifted from that city's own taxonomy (so the coordinate is bd09, like everything else). Add a few `areas` too: their `station` is the catalog's Chinese name without `地铁站`.
+2. Add the entry to `CITIES` in `src/catalog/cities.ts`, with at least one landmark lifted from that city's own taxonomy (so the coordinate is bd09, like everything else). Add a few `areas` too: their `station` is the catalog's Chinese name without `地铁站`. A city with no metro anchors each area on a taxonomy `place` instead (a 商圈 `8_*` or scenic `5_*` value with its coordinates): Tujia takes it as the same type-5 anchor, verified on Sanya's 大东海 (median distance 0.35 km against 10.8 km unanchored).
 3. `bun run catalog -- --city <slug>`. The generator stubs the file, rewrites `src/catalog/index.ts`, then fills it. It needs a logged-in session, and a session must only be used from one IP (two IPs on one account got both sessions killed on 2026-12-22), so run it where the session lives — today the server — or fetch the taxonomy there and generate locally from the saved response.
 4. Add any districts it reports to `DISTRICT_MAP`, and any filters it reports falling back to pinyin to `AMENITY_MAP` — both in `utils/translator.ts`.
 

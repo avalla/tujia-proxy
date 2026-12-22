@@ -20,6 +20,15 @@ import XIAMEN from './xiamen.generated';
 import DONGGUAN from './dongguan.generated';
 import FOSHAN from './foshan.generated';
 import YIWU from './yiwu.generated';
+import HARBIN from './harbin.generated';
+import SANYA from './sanya.generated';
+import HAIKOU from './haikou.generated';
+import GUILIN from './guilin.generated';
+import KUNMING from './kunming.generated';
+import DALI from './dali.generated';
+import LIJIANG from './lijiang.generated';
+import QINGDAO from './qingdao.generated';
+import ZHANGJIAJIE from './zhangjiajie.generated';
 
 export * from './types';
 export * from './cities';
@@ -40,6 +49,15 @@ export const CATALOGS: Record<string, Catalog> = {
   "73": withExtraStations("73", DONGGUAN),
   "68": withExtraStations("68", FOSHAN),
   "113": withExtraStations("113", YIWU),
+  "64": withExtraStations("64", HARBIN),
+  "1": withExtraStations("1", SANYA),
+  "255": withExtraStations("255", HAIKOU),
+  "32": withExtraStations("32", GUILIN),
+  "31": withExtraStations("31", KUNMING),
+  "36": withExtraStations("36", DALI),
+  "12": withExtraStations("12", LIJIANG),
+  "8": withExtraStations("8", QINGDAO),
+  "342": withExtraStations("342", ZHANGJIAJIE),
 };
 
 /** Every catalog we shipped, in registry order. */

@@ -146,10 +146,13 @@ Built for a foreign visitor who knows where they need to be and not much else ab
 
 ## What you get
 
-- **14 cities, switchable in the form** — Guangzhou, Shenzhen, Shanghai, Beijing, Chongqing,
-  Chengdu, Hangzhou, Xi'an, Nanjing, Suzhou, Xiamen, Dongguan, Foshan and Yiwu. Metro network, districts, attractions and the
-  whole filter vocabulary swap with the city
-- **4,096 metro stations across 188 lines**, searchable in English (Pazhou, Futian, Chaoyang,
+- **23 cities, switchable in the form**: the trade-fair ones (Guangzhou, Shenzhen, Shanghai,
+  Beijing, Chongqing, Chengdu, Hangzhou, Xi'an, Nanjing, Suzhou, Xiamen, Dongguan, Foshan,
+  Yiwu) and the places worth the trip (Harbin, Sanya and Haikou on Hainan, Guilin with
+  Yangshuo, Kunming, Dali, Lijiang, Qingdao, Zhangjiajie). Metro network, districts,
+  attractions and the whole filter vocabulary swap with the city. Six of them have no metro;
+  their "Where to stay" areas are searched around a neighbourhood instead of a station
+- **4,482 metro stations across 205 lines**, searchable in English (Pazhou, Futian, Chaoyang,
   Jing'an…) — with no Chinese left in any English-facing field. One of them is added by hand:
   Tujia's taxonomy leaves Beijing's Daxing Airport terminus off its own airport line
 - **~100 filters per city** translated — accepts foreign guests, near metro, free parking,
@@ -291,9 +294,10 @@ advice.
    https://m.tujia.com/bnbapp-node-h5/h5/city/bnb/` with body `{}` answers without any
    session and lists all ~1,200 cities with `cityId`, `cityName` and `pinYin`. **Ids are not
    guessable** — this repo shipped `30` as Shenzhen for a while; `30` is Weihai. Some places
-   are not cities to Tujia: Yiwu is listed under Jinhua (`113`). Not registered yet: Qingdao
-   `8`, Wuxi `14`, Ningbo `16`, Dalian `18`, Jinan `19`, Kunming `31`, Guilin `32`, Wuhan `55`,
-   Tianjin `66`, Zhongshan `74`.
+   are not cities to Tujia: Yiwu is listed under Jinhua (`113`), Yangshuo under Guilin (`32`),
+   and Hainan is two entries, Sanya (`1`) and Haikou (`255`). Not registered yet: Wuxi `14`,
+   Ningbo `16`, Dalian `18`, Jinan `19`, Wuhan `55`, Tianjin `66`, Zhongshan `74`,
+   Huangshan `6`, Lhasa `389`, Xishuangbanna `58`.
 2. Add it to `CITIES` in `src/catalog/cities.ts`, with at least one landmark whose coordinates
    come from that city's own taxonomy.
    Give it a few `areas` too, each anchored on a metro station named as the catalog spells

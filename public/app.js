@@ -292,7 +292,8 @@ function renderBestLocation() {
     sel.appendChild(group);
   }
 
-  for (const mark of catalog.city.landmarks || []) {
+  // Without a metro there are no lines to recommend, only the areas above.
+  for (const mark of catalog.metroLines.length ? catalog.city.landmarks || [] : []) {
     // Branches repeat a line name; keep the segment whose stop is closest.
     const byLine = new Map();
     for (const line of catalog.metroLines) {
@@ -323,7 +324,7 @@ function renderBestLocation() {
     sel.appendChild(group);
   }
   add(sel, CUSTOM_LOCATION, 'Custom, set in Filters').hidden = true;
-  sel.disabled = !catalog.metroLines.length;
+  sel.disabled = !catalog.metroLines.length && !areas.length;
   syncBestLocation();
 }
 
@@ -333,6 +334,15 @@ const pickedBestLocation = () => !['', CUSTOM_LOCATION].includes($('bestLocation
 /** The neighbourhood an `area:<index>` option value names, or null. */
 const areaOf = (value) =>
   value.startsWith(AREA_PREFIX) ? catalog.city.areas[Number(value.slice(AREA_PREFIX.length))] : null;
+
+/**
+ * The picked area when it is anchored on a place rather than a station (cities with no
+ * metro). It has no station field to live in, so Best location itself holds it.
+ */
+function placeArea() {
+  const area = areaOf($('bestLocation').value);
+  return area?.station.place ? area : null;
+}
 
 /**
  * Pick a suggestion. A neighbourhood searches around its station. A line measures
@@ -346,7 +356,7 @@ function onBestLocationChange() {
   $('maxLineKm').value = '';
   const area = areaOf(v);
   if (area) {
-    $('station').value = `${area.station.en} · ${area.station.line}`;
+    if (!area.station.place) $('station').value = `${area.station.en} · ${area.station.line}`;
     syncLocationHint();
     return syncClearButton();
   }
@@ -371,6 +381,11 @@ function syncBestLocation() {
   const sel = $('bestLocation');
   if (!sel.options.length) return; // not rendered yet
   const line = $('metroLine').value;
+  if (placeArea() && !line && !$('station').value.trim()) {
+    // A place pick lives only in this menu, so nothing elsewhere can contradict it.
+    sel.querySelector(`option[value="${CUSTOM_LOCATION}"]`).hidden = true;
+    return syncLocationWhy();
+  }
   const station = selectedStation();
   const areaIndex = station ? (catalog.city.areas || []).findIndex((a) => a.station.value === station.value) : -1;
   const match = areaIndex >= 0
@@ -402,7 +417,8 @@ function syncLocationWhy() {
   // trails the area's own name rather than standing in for it.
   el.innerHTML =
     `<strong>Why ${esc(area.name)}:</strong> ${esc(area.why)} ` +
-    `<span class="where"><span lang="zh-CN">${esc(area.nameCn)}</span> · Metro: ${esc(s.en.replace(/ Station$/, ''))}` +
+    `<span class="where"><span lang="zh-CN">${esc(area.nameCn)}</span>` +
+    (s.place ? '' : ` · Metro: ${esc(s.en.replace(/ Station$/, ''))}`) +
     (near ? `, ${near.d.toFixed(1)} km to ${esc(near.mark.name)}` : '') + '.</span>';
 }
 
@@ -416,8 +432,8 @@ function renderCityIntro() {
   const c = catalog.city;
   const lineCount = new Set(catalog.metroLines.map((l) => l.en)).size;
   const metro = allStations.length
-    ? `${lineCount} lines · ${allStations.length} stations`
-    : 'No metro in Tujia’s catalog';
+    ? `${lineCount} line${lineCount === 1 ? '' : 's'} · ${allStations.length} stations`
+    : 'None. The areas below are searched by neighbourhood';
   const marks = (c.landmarks || [])
     .map((l) => `<li>${esc(l.name)} <span lang="zh-CN">${esc(l.nameCn)}</span></li>`)
     .join('');
@@ -509,6 +525,9 @@ function syncLocationHint() {
     hint.textContent =
       `Searching along ${label.split(' · ')[0]}. Tujia's own line filter is generous — ` +
       'tighten it above if you want to be genuinely walkable to it.';
+  } else if (placeArea()) {
+    line.disabled = false;
+    hint.textContent = `Searching around ${placeArea().name}, picked in Best location.`;
   } else {
     line.disabled = false;
     hint.textContent = allStations.length
@@ -711,6 +730,7 @@ function describeActiveFilters() {
   const station = selectedStation();
   const line = $('metroLine').value && $('metroLine').selectedOptions[0]?.textContent.split(' · ')[0];
   if (station) bits.push(`near ${station.en.replace(/ Station$/, '')}`);
+  else if (!line && placeArea()) bits.push(`near ${placeArea().name}`);
   else if (line) bits.push($('maxLineKm').value ? `within ${$('maxLineKm').value} km of ${line}` : `along ${line}`);
   const mark = currentLandmark();
   if ($('maxFair').value && mark) bits.push(`within ${$('maxFair').value} km of ${mark.name}`);
@@ -842,6 +862,7 @@ function searchParams() {
 
   const station = selectedStation();
   if (station) q.set('station', stationParam(station));
+  else if (!$('metroLine').value && placeArea()) q.set('area', placeArea().name);
   else if ($('metroLine').value) {
     q.set('line', $('metroLine').value);
     if ($('maxLineKm').value) q.set('linekm', $('maxLineKm').value);
@@ -913,6 +934,9 @@ function applySearchParams(q) {
     $('station').value = byId ? `${byId.en} · ${byId.line}` : station;
     const s = selectedStation(); // a bare name resolves here; show it as the list does
     if (s) $('station').value = [...stationByLabel].find(([, x]) => x === s)?.[0] ?? $('station').value;
+  } else if (q.get('area')) {
+    const i = (catalog.city.areas || []).findIndex((a) => a.name === q.get('area'));
+    if (i >= 0) $('bestLocation').value = AREA_PREFIX + i;
   } else {
     setSelect('metroLine', q.get('line'));
   }
@@ -967,11 +991,13 @@ async function onSubmit(event) {
     amenities: [...document.querySelectorAll('#amenity-groups input:checked')].map((c) => c.value),
   };
 
-  if (station) {
-    body.metroStationId = station.value;
-    body.metroStationName = station.cn;
-    body.metroLng = Number(station.lng);
-    body.metroLat = Number(station.lat);
+  // A place anchor goes upstream exactly like a station: Tujia takes both as type 5.
+  const anchor = station || (!$('metroLine').value && placeArea()?.station);
+  if (anchor) {
+    body.metroStationId = anchor.value;
+    body.metroStationName = anchor.cn;
+    body.metroLng = Number(anchor.lng);
+    body.metroLat = Number(anchor.lat);
   } else if ($('metroLine').value) {
     body.metroLineId = $('metroLine').value;
     if ($('maxLineKm').value) body.maxDistanceToMetroLineKm = Number($('maxLineKm').value);
@@ -980,7 +1006,10 @@ async function onSubmit(event) {
   if (mark) body.landmarkKey = mark.key;
   if ($('maxFair').value) body.maxDistanceToLandmarkKm = Number($('maxFair').value);
 
-  paging = { body, nextPageIndex: null, seen: new Set(), loading: false };
+  paging = {
+    body, nextPageIndex: null, seen: new Set(), loading: false,
+    anchorEn: anchor ? anchor.en.replace(/ Station$/, '') : null,
+  };
 
   // The results are what they came for now. Folding a tall filters panel would leave
   // the page scrolled past the top of the results, so bring the search back to the top.
@@ -1331,15 +1360,15 @@ function card(h) {
 
   const facts = [];
   if (h.room.maxGuests) facts.push(`<span class="fact">${h.room.maxGuests} guests</span>`);
-  if (h.room.bedrooms) facts.push(`<span class="fact">${h.room.bedrooms} bed${h.room.bedrooms > 1 ? 's' : ''}room</span>`);
+  if (h.room.bedrooms) facts.push(`<span class="fact">${h.room.bedrooms} bedroom${h.room.bedrooms > 1 ? 's' : ''}</span>`);
   if (landmarkKm != null && h.location.landmark) {
     facts.push(`<span class="fact fair">${landmarkKm} km to ${esc(h.location.landmark)}</span>`);
   }
-  // Distance to the anchor station is only meaningful when the search had one.
-  if (anchor != null && h.location.searchAnchor) {
-    facts.push(
-      `<span class="fact">${(anchor / 1000).toFixed(1)} km to ${esc(h.location.searchAnchor)}</span>`
-    );
+  // Distance to the anchor station is only meaningful when the search had one. Tujia
+  // names it in Chinese (万胜围地铁站), so use the English name the search was sent with.
+  const anchorName = paging.anchorEn || h.location.searchAnchor;
+  if (anchor != null && anchorName) {
+    facts.push(`<span class="fact">${(anchor / 1000).toFixed(1)} km to ${esc(anchorName)}</span>`);
   }
 
   // Nearest metro, computed for every listing from its own coordinates.

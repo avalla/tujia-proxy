@@ -85,13 +85,17 @@
           </div>
         </div>
         <p class="hint trip-price-hint" id="price-hint" aria-live="polite"></p>
-        <button type="submit" class="search-btn trip-search" id="search-btn">Search</button>
+        <button type="submit" class="search-btn trip-search" id="search-btn">
+          <svg class="icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m12.6 12.6 4.4 4.4"/></svg>
+          <span id="search-btn-label">Search</span>
+        </button>
       </div>
 
       <!-- Refinements, folded until asked for. The sentence says what is applied, so
            the panel never has to be opened just to check. -->
       <div class="refine">
         <button type="button" class="filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters">
+          <svg class="icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M3 6h8M15 6h2M3 14h2M9 14h8"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg>
           Filters <span class="filters-count" id="filters-count" hidden></span>
         </button>
         <p class="active-summary" id="active-summary"></p>
@@ -161,19 +165,17 @@
 
   <!-- ── Results ──────────────────────────────────────────────────── -->
   <section class="results" id="results">
-    <div class="toolbar">
+    <div class="toolbar" id="toolbar" hidden>
       <div id="summary" class="summary" hidden></div>
       <label class="sort-field">
         <span>Sort by</span>
         <select id="sort"></select>
       </label>
     </div>
-    <div id="status" class="status">
-      <div class="status-inner">
-        <h2>Ready when you are</h2>
-        <p>Pick your dates and filters, then hit Search.</p>
-      </div>
-    </div>
+    <div id="status" class="status" hidden></div>
+    <!-- Before the first search: what the city is, and where to stay in it. A search
+         takes this space over; see renderCityIntro(). -->
+    <section class="city-intro" id="city-intro" aria-labelledby="city-intro-name" hidden></section>
     <div id="grid" class="grid"></div>
     <div id="results-end"></div>
   </section>

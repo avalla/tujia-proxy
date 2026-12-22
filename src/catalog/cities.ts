@@ -74,6 +74,8 @@ export interface City {
   nameCn: string;
   /** Goes into the type-1 condition as both `pingYin` and `pinYin`. */
   pinyin: string;
+  /** Two sentences for the page before a search: what the city is, where its fairs are, where people stay. */
+  summary: string;
   lng: number;
   lat: number;
   /** First entry is the default anchor for distance filtering. Never empty. */
@@ -90,6 +92,7 @@ export const CITIES: City[] = [
     name: 'Guangzhou',
     nameCn: '广州',
     pinyin: 'guangzhou',
+    summary: 'Southern China\'s trading capital and home of the Canton Fair, held every spring and autumn at the Pazhou complex. Fair visitors stay in Pazhou or Kecun, a few metro stops away; Zhujiang New Town and Beijing Road suit longer stays.',
     // Sniffed from m.tujia.com's own type-1 condition for Guangzhou.
     lng: 113.27100372314453,
     lat: 23.135400772094727,
@@ -140,6 +143,7 @@ export const CITIES: City[] = [
     name: 'Shenzhen',
     nameCn: '深圳',
     pinyin: 'shenzhen',
+    summary: 'China\'s electronics and tech hub, across the border from Hong Kong. The biggest shows run at Shenzhen World in Bao\'an, near the airport and about 30 km from downtown Futian and Luohu, where most listings are.',
     // Futian CBD, from the 商圈 entry 会展中心/CBD (8_87274) — Tujia's own bd09 point.
     lng: 114.06739,
     lat: 22.536385,
@@ -215,6 +219,7 @@ export const CITIES: City[] = [
     name: 'Shanghai',
     nameCn: '上海',
     pinyin: 'shanghai',
+    summary: 'China\'s largest city and financial centre. The NECC in Hongqiao hosts the biggest fairs, including the Import Expo, and SNIEC in Pudong most of the rest; Jing\'an, People\'s Square and the French Concession are a metro ride from both.',
     // 上海火车站 (4_76335)
     lng: 121.4617,
     lat: 31.25503,
@@ -295,6 +300,7 @@ export const CITIES: City[] = [
     name: 'Beijing',
     nameCn: '北京',
     pinyin: 'beijing',
+    summary: 'The capital: imperial palaces, hutongs and government business. Trade shows run at the New China International Exhibition Centre in Shunyi, out by the Capital airport and far from Wangfujing, Sanlitun and the hutongs.',
     // 北京火车站 (4_86615)
     lng: 116.4338,
     lat: 39.90977,
@@ -394,6 +400,7 @@ export const CITIES: City[] = [
     name: 'Chongqing',
     nameCn: '重庆',
     pinyin: 'chongqing',
+    summary: 'A steep river city where the Yangtze meets the Jialing, known for hotpot, night views and monorails through buildings. The International Expo Centre is at Yuelai in the north; Jiefangbei is the old centre.',
     // 重庆火车站 (4_72207)
     lng: 106.5541,
     lat: 29.55601,
@@ -453,6 +460,7 @@ export const CITIES: City[] = [
     name: 'Chengdu',
     nameCn: '成都',
     pinyin: 'chengdu',
+    summary: 'Sichuan\'s capital: teahouses, pandas and some of China\'s best food. Fairs run at Century City in the south and the Western China Expo City further out, both on Line 1; Chunxi Road and Kuanzhai Alley are the lively centre.',
     // 环球中心/世纪城新会展 (8_65359)
     lng: 104.07714,
     lat: 30.562103,
@@ -527,6 +535,7 @@ export const CITIES: City[] = [
     name: 'Hangzhou',
     nameCn: '杭州',
     pinyin: 'hangzhou',
+    summary: 'Alibaba\'s home town, built around West Lake. The International Expo Centre is across the Qiantang River in Xiaoshan; the lake shore and Wulin Square are the classic places to stay, Qianjiang New Town the business one.',
     // 汽车北站/国际会展中心区域 (8_62476)
     lng: 120.11909,
     lat: 30.323261,
@@ -585,6 +594,7 @@ export const CITIES: City[] = [
     name: "Xi'an",
     nameCn: '西安',
     pinyin: 'xian',
+    summary: 'The ancient capital at the start of the Silk Road: city walls, the Bell Tower and the Terracotta Army an hour east. Stay inside the walls for the sights; Chanba, in the east, is the expo district.',
     // 西安国际会展中心 (5_831880)
     lng: 109.04766,
     lat: 34.34375,
@@ -635,6 +645,7 @@ export const CITIES: City[] = [
     name: 'Nanjing',
     nameCn: '南京',
     pinyin: 'nanjing',
+    summary: 'The old southern capital on the Yangtze, with Ming walls, plane-tree avenues and Purple Mountain. The International Expo Centre is in Hexi, the new town west of the centre; Xinjiekou is the downtown hub.',
     // 南京国际博览中心 (5_4579996)
     lng: 118.721695,
     lat: 31.998175,
@@ -693,6 +704,7 @@ export const CITIES: City[] = [
     name: 'Suzhou',
     nameCn: '苏州',
     pinyin: 'suzhou',
+    summary: 'Canals and classical gardens half an hour from Shanghai by fast train, plus a large industrial park. The International Expo Centre sits by Jinji Lake in that park; Huaqiao, on the Shanghai border, has its own expo centre.',
     // 苏州国际博览中心 (5_700724)
     lng: 120.71379,
     lat: 31.330019,
@@ -758,6 +770,7 @@ export const CITIES: City[] = [
     name: 'Xiamen',
     nameCn: '厦门',
     pinyin: 'xiamen',
+    summary: 'An island port on the Taiwan Strait, with a long seafront, Gulangyu island and mild winters. The exhibition centre on the east coast hosts CIFIT and the Stone Fair; the old town around Zhongshan Road is on the far side of the island.',
     // 厦门国际会展中心 (5_5262)
     lng: 118.19018,
     lat: 24.473322,
@@ -817,6 +830,7 @@ export const CITIES: City[] = [
     name: 'Dongguan',
     nameCn: '东莞',
     pinyin: 'dongguan',
+    summary: 'The factory city between Guangzhou and Shenzhen, known for furniture, garments and electronics. The Houjie exhibition centre hosts the Famous Furniture Fair; Humen has the high-speed station and the garment markets.',
     // 国际展览中心 (商圈 8_810475), the Houjie exhibition centre
     lng: 113.6628,
     lat: 22.908443,
@@ -877,6 +891,7 @@ export const CITIES: City[] = [
     name: 'Foshan',
     nameCn: '佛山',
     pinyin: 'foshan',
+    summary: 'Guangzhou\'s western neighbour, joined to it by metro: home of Cantonese cooking and kung fu, and of China\'s furniture and lighting trade. Tanzhou in Shunde hosts the fairs; Lecong\'s furniture malls stretch for kilometres.',
     // 潭洲国际会展中心-B区 (5_68512005)
     lng: 113.17388,
     lat: 22.953432,
@@ -946,6 +961,7 @@ export const CITIES: City[] = [
     name: 'Yiwu (Jinhua)',
     nameCn: '金华',
     pinyin: 'jinhua',
+    summary: 'The world\'s biggest small-commodities market: tens of thousands of wholesale stalls in the International Trade City. Tujia files Yiwu under Jinhua, so a search covers the whole prefecture; the areas below keep you in Yiwu.',
     // 义乌国际商贸城 (17_2564458)
     lng: 120.11349,
     lat: 29.340948,

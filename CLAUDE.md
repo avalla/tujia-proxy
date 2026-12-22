@@ -39,7 +39,7 @@ Ids come from Tujia's city list, `POST /bnbapp-node-h5/h5/city/bnb/` with body `
 ### Adding a city
 
 1. Look the id up in the city list above — **the ids are not guessable.** The original `routes/cities.ts` shipped four guesses and three were wrong: `30` is Weihai, not Shenzhen. Verified: `45` = Guangzhou, `48` = Beijing, `49` = Shenzhen.
-2. Add the entry to `CITIES` in `src/catalog/cities.ts`, with at least one landmark lifted from that city's own taxonomy (so the coordinate is bd09, like everything else). Add a few `areas` too: their `station` is the catalog's Chinese name without `地铁站`.
+2. Add the entry to `CITIES` in `src/catalog/cities.ts`, with a two-sentence `summary` (shown before the first search), at least one landmark lifted from that city's own taxonomy (so the coordinate is bd09, like everything else). Add a few `areas` too: their `station` is the catalog's Chinese name without `地铁站`.
 3. `bun run catalog -- --city <slug>`. The generator stubs the file, rewrites `src/catalog/index.ts`, then fills it. It needs a logged-in session, and a session must only be used from one IP (two IPs on one account got both sessions killed on 2026-12-22), so run it where the session lives — today the server — or fetch the taxonomy there and generate locally from the saved response.
 4. Add any districts it reports to `DISTRICT_MAP`, and any filters it reports falling back to pinyin to `AMENITY_MAP` — both in `utils/translator.ts`.
 
@@ -159,6 +159,8 @@ The UI appends via a Load-more button and **dedupes by id** — Tujia's live pop
 ## The web UI (`public/`)
 
 Plain HTML/CSS/JS — no build step, no framework, no CDN. Express serves it via `express.static`, mounted **after** `/api/*` so API routes always win. `GET /api/v1/filters` feeds the form.
+
+Before the first search the results area shows a **city intro** (`renderCityIntro()`): the city's hand-written `summary` from `cities.ts`, its metro size and landmarks, and its "Where to stay" areas as buttons that do exactly what picking them in Best location does. The first search hides it for good, and the Sort control (`#toolbar`) only appears then, since sorting nothing is noise.
 
 Three things worth knowing before editing it:
 

@@ -50,6 +50,7 @@ router.get('/', (req, res) => {
       slug: city.slug,
       name: city.name,
       nameCn: city.nameCn,
+      summary: city.summary,
       // Coordinates ride along so the UI can rank stations by distance to the anchor
       // (the "stations near the fair" shortcut) without a second round trip.
       landmarks: city.landmarks,

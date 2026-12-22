@@ -62,6 +62,7 @@ async function boot() {
   // Every city has its own metro network, districts and filter vocabulary, so
   // switching one reloads the whole catalog rather than filtering what is loaded.
   $('city').addEventListener('change', () => loadCatalog($('city').value));
+  $('city-intro').addEventListener('click', onIntroAreaClick);
 
   // A saved link (see searchParams) reopens its search: same city, same choices, run.
   const shared = new URLSearchParams(location.search);
@@ -89,6 +90,7 @@ async function loadCatalog(cityId) {
     catalog = await fetchJson('/api/v1/filters' + (cityId ? `?city=${encodeURIComponent(cityId)}` : ''));
   } catch (err) {
     $('catalog-note').textContent = 'Could not load filter catalog: ' + err.message;
+    showStatus('Could not load this city', err.message, true);
     return;
   }
 
@@ -103,6 +105,7 @@ async function loadCatalog(cityId) {
   renderAmenities();
   renderLandmarks();
   renderBestLocation();
+  renderCityIntro();
   syncLocationHint();
   syncClearButton();
 
@@ -386,6 +389,7 @@ function syncBestLocation() {
  * walk or a ride. Hidden for anything that is not a neighbourhood.
  */
 function syncLocationWhy() {
+  syncIntroAreas();
   const el = $('location-why');
   const area = areaOf($('bestLocation').value);
   el.hidden = !area;
@@ -400,6 +404,66 @@ function syncLocationWhy() {
     `<strong>Why ${esc(area.name)}:</strong> ${esc(area.why)} ` +
     `<span class="where"><span lang="zh-CN">${esc(area.nameCn)}</span> · Metro: ${esc(s.en.replace(/ Station$/, ''))}` +
     (near ? `, ${near.d.toFixed(1)} km to ${esc(near.mark.name)}` : '') + '.</span>';
+}
+
+/**
+ * Before the first search, the results area introduces the city: what it is, where
+ * its fairs are, and the same neighbourhoods as Best location, one click each. Once a
+ * search has run, results own the space and the intro stays away.
+ */
+function renderCityIntro() {
+  const el = $('city-intro');
+  const c = catalog.city;
+  const lineCount = new Set(catalog.metroLines.map((l) => l.en)).size;
+  const metro = allStations.length
+    ? `${lineCount} lines · ${allStations.length} stations`
+    : 'No metro in Tujia’s catalog';
+  const marks = (c.landmarks || [])
+    .map((l) => `<li>${esc(l.name)} <span lang="zh-CN">${esc(l.nameCn)}</span></li>`)
+    .join('');
+  const areas = (c.areas || [])
+    .map((a, i) => `<li><button type="button" class="area-pick" data-area="${i}" aria-pressed="false">
+        <span class="area-name">${esc(a.name)} <span lang="zh-CN">${esc(a.nameCn)}</span></span>
+        <span class="area-tagline">${esc(a.tagline)}</span>
+        <svg class="icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>
+      </button></li>`)
+    .join('');
+
+  el.innerHTML = `
+    <div class="intro-about">
+      <h2 id="city-intro-name">${esc(c.name)} <span lang="zh-CN">${esc(c.nameCn)}</span></h2>
+      ${c.summary ? `<p class="intro-summary">${esc(c.summary)}</p>` : ''}
+      <dl class="intro-facts">
+        <div><dt>Metro</dt><dd>${metro}</dd></div>
+        ${marks ? `<div><dt>Distances from</dt><dd><ul>${marks}</ul></dd></div>` : ''}
+      </dl>
+    </div>
+    ${areas ? `<div class="intro-areas">
+      <h3>Where to stay</h3>
+      <ul class="area-list">${areas}</ul>
+      <p class="hint">Picking one sets Best location. Add your dates and search.</p>
+    </div>` : ''}`;
+  el.hidden = Boolean(paging.body);
+  syncIntroAreas();
+}
+
+/** A neighbourhood in the intro does exactly what picking it in Best location does. */
+function onIntroAreaClick(e) {
+  const pick = e.target.closest('.area-pick');
+  if (!pick) return;
+  const sel = $('bestLocation');
+  sel.value = AREA_PREFIX + pick.dataset.area;
+  sel.dispatchEvent(new Event('change', { bubbles: true }));
+  // Focus scrolls the form back into view on a phone; Enter then searches.
+  $('search-btn').focus();
+}
+
+/** Mark the intro's neighbourhood that Best location currently holds. */
+function syncIntroAreas() {
+  const v = $('bestLocation').value;
+  for (const b of document.querySelectorAll('#city-intro .area-pick')) {
+    b.setAttribute('aria-pressed', String(v === AREA_PREFIX + b.dataset.area));
+  }
 }
 
 /** Whole-line options. Only lines Tujia gives a 全线 filter id for are selectable. */
@@ -979,8 +1043,10 @@ async function loadMore() {
 
 function setLoading(on) {
   $('search-btn').disabled = on;
-  $('search-btn').textContent = on ? 'Searching…' : 'Search';
+  $('search-btn-label').textContent = on ? 'Searching…' : 'Search';
   if (on) {
+    $('city-intro').hidden = true;
+    $('toolbar').hidden = false;
     $('status').hidden = true;
     $('summary').hidden = true;
     removeLoadMore();

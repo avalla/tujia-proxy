@@ -90,6 +90,7 @@ async function loadCatalog(cityId) {
   renderAmenities();
   renderLandmarks();
   renderBestLocation();
+  renderAreas();
   syncLocationHint();
   syncClearButton();
 
@@ -293,6 +294,53 @@ function renderBestLocation() {
   add(sel, CUSTOM_LOCATION, 'Custom, set in Filters').hidden = true;
   sel.disabled = !catalog.metroLines.length;
   syncBestLocation();
+}
+
+/**
+ * "Where to stay": hand-written neighbourhood tips from the city registry, each with
+ * the station the server resolved for it. The distance is to the nearest of the
+ * city's landmarks, measured like the cards measure, so a trade-fair visitor sees at
+ * a glance which areas are a walk and which are a ride.
+ */
+function renderAreas() {
+  const list = $('areas');
+  list.textContent = '';
+  const areas = catalog.city.areas || [];
+  $('areas-group').hidden = !areas.length;
+  $('areas-title').textContent = `Where to stay in ${catalog.city.name}`;
+
+  for (const area of areas) {
+    const s = area.station;
+    const stop = s.en.replace(/ Station$/, '');
+    const near = (catalog.city.landmarks || [])
+      .map((mark) => ({ mark, d: kmBetween(s, mark) }))
+      .sort((a, b) => a.d - b.d)[0];
+
+    const li = document.createElement('li');
+    li.className = 'area';
+    li.innerHTML =
+      `<p class="area-head"><strong>${esc(area.name)}</strong> <span lang="zh-CN">${esc(area.nameCn)}</span></p>` +
+      `<p class="area-why">${esc(area.why)}</p>` +
+      `<p class="area-dist">Metro: ${esc(stop)}` +
+      (near ? ` · ${near.d.toFixed(1)} km to ${esc(near.mark.name)}` : '') + '</p>';
+
+    // The station's romanization is often a pinyin run-on ("Zhujiangxincheng"), so the
+    // button names the area and the station goes in the line above.
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip suggest-chip';
+    btn.textContent = `Search ${area.name}`;
+    btn.title = `Search around ${s.en} (${s.line})`;
+    btn.addEventListener('click', () => {
+      $('station').value = `${s.en} · ${s.line}`;
+      $('metroLine').value = '';
+      syncLocationHint();
+      syncClearButton();
+      $('search-form').requestSubmit();
+    });
+    li.appendChild(btn);
+    list.appendChild(li);
+  }
 }
 
 /** True while the location filters are exactly a Best location suggestion. */

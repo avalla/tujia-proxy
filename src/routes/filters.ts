@@ -1,7 +1,24 @@
 import { Router } from 'express';
-import { CITIES, DEFAULT_CITY_ID, findCity, getCatalog, hasCatalog } from '../catalog';
+import { CITIES, DEFAULT_CITY_ID, allStations, findCity, getCatalog, hasCatalog, type City } from '../catalog';
 
 const router = Router();
+
+/**
+ * Attach the searchable station each "where to stay" tip names. A tip whose station
+ * the catalog no longer has is dropped, so the UI never offers a button that cannot
+ * search anything.
+ */
+function resolveAreas(city: City) {
+  const stations = allStations(city.id).filter((s) => s.value);
+  return city.areas.flatMap((area) => {
+    const station = stations.find((s) => s.cn.replace(/(地铁站|站)$/, '') === area.station);
+    if (!station) {
+      console.warn(`[filters] ${city.slug}: no station "${area.station}" for area "${area.name}"`);
+      return [];
+    }
+    return [{ ...area, station }];
+  });
+}
 
 /**
  * The English filter catalog that drives the UI, for one city.
@@ -36,6 +53,7 @@ router.get('/', (req, res) => {
       // Coordinates ride along so the UI can rank stations by distance to the anchor
       // (the "stations near the fair" shortcut) without a second round trip.
       landmarks: city.landmarks,
+      areas: resolveAreas(city),
     },
     // Only cities we actually shipped a catalog for are offered — a registry entry
     // whose generator run has not happened yet would render an empty form.

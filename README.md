@@ -16,33 +16,91 @@ Also in [dark](docs/screenshots/ui-dark.png) (it follows the OS) and on a
 
 ```bash
 bun install
-npx playwright install chromium   # one-time, for session minting
-bun run session                   # writes cookies.txt
+npx playwright install chromium   # one-time, for the server's session refresh
+bun run session -- --login        # sign in to Tujia, writes cookies.txt
 bun run dev
 ```
 
-Then open **http://localhost:3000**.
+Then open **http://localhost:3000** (`PORT=3001 bun run dev` if 3000 is taken).
 
-Tujia's endpoints need a **logged-in** browser session. Since November 2026 Tujia refuses
-search on anonymous sessions, on its own site too. Sign in once:
+## Getting a session (`cookies.txt`)
+
+Every request the proxy makes rides on a Tujia browser session, read from `cookies.txt`
+(gitignored). Since November 2026 that session has to be **logged in**: Tujia refuses search
+on anonymous sessions, on its own site too. You need a Chinese mobile number (+86) that can
+receive an SMS.
+
+### With the login script (recommended)
 
 ```bash
 bun run session -- --login
 ```
 
-A narrow Google Chrome window opens on Tujia's login page. It uses its own profile, so it can
-run alongside your usual Chrome. Sign in with a Chinese phone number and the SMS code. The
-session is saved into `cookies.txt` as soon as Tujia issues it, Chrome closes, and a test
-search confirms it works. It has to be your real Chrome, not a Playwright browser, because
-Tujia's login captcha rejects those. If several attempts fail in a row, wait ~15 minutes:
-Tujia throttles the captcha after repeated tries. The running server
-picks it up without a restart and never overwrites it. `cookies.txt` is gitignored; it is a
-real session, so keep it out of commits. `GET /api` tells you whether one was loaded and
-whether it is logged in.
+1. A narrow Google Chrome window opens on Tujia's login page. It is your real Chrome with its
+   own profile (`storage/chrome-login`), so it runs alongside your usual windows, and its
+   cookies are cleared on every run.
+2. Enter the phone number, complete the captcha, then type the SMS code.
+3. That is all. As soon as Tujia issues the session the script writes `cookies.txt`, closes
+   Chrome and runs a test search:
 
-A login also unlocks Tujia's member pricing (up to ~15% off). On an anonymous session prices
-come back **masked**: Tujia sends `"1??"` rather than a number. The UI then shows the range the
-mask implies (¥100–199) and says so, instead of inventing a figure.
+   ```
+   [✓] wrote 15 cookies to …/cookies.txt (logged in)
+       test search: 10 listings — the site works again.
+   ```
+
+A running server picks the new file up by itself (it re-reads `cookies.txt` when it changes):
+**no restart needed**.
+
+If something goes wrong:
+
+- **The captcha never appears, or the SMS is refused.** Tujia throttles the captcha after
+  several attempts in a few minutes. Wait ~15 minutes and try again.
+- **It must be real Chrome.** Tujia's captcha rejects Playwright browsers every time. Set
+  `CHROME_PATH` if Chrome is not in `/Applications`.
+- **Nothing happens for 20 minutes.** The script gives up and leaves the old `cookies.txt` as
+  it was.
+
+### By hand
+
+1. In desktop Chrome, open DevTools and switch the device toolbar to an iPhone. It has to be
+   mobile: a desktop User-Agent against m.tujia.com gets `55999`.
+2. Open https://m.tujia.com, log in, and search any city.
+3. In the Network tab, filter on `searchhouse`, select the `searchhouse/bnb` request and copy
+   its `cookie:` request header.
+4. Save it into `cookies.txt` as a single line starting with `Cookie: `.
+
+`cookies.txt` takes either that single `Cookie: a=1; b=2` line or one `name=value` per line
+(`#` for comments). `TUJIA_COOKIES_FILE` points the proxy at another file.
+
+### Checking it
+
+```bash
+curl -s localhost:3000/api   # "session": "logged in" | "anonymous" | "MISSING"
+```
+
+When the session expires, search answers `401 Tujia session rejected` and the UI says the
+login has expired. Run `bun run session -- --login` again.
+
+### For a server
+
+**A session only works from the IP that logged in.** The same cookies gave 10 listings locally
+and `55999` on the server. To mint one for a headless machine, route the login Chrome through
+it over an SSH tunnel:
+
+```bash
+ssh -D 1080 -N <server> &
+bun run session -- --login --proxy socks5://127.0.0.1:1080 --out cookies.server.txt
+scp cookies.server.txt <server>:<project>/cookies.txt
+```
+
+The script skips its test search in this mode, since from your machine the session would fail.
+
+### What a login buys
+
+Member pricing (up to ~15% off) and real figures. On an anonymous session prices come back
+**masked**: Tujia sends `"1??"` rather than a number. The UI then shows the range the mask
+implies (¥100–199) and says so, instead of inventing a figure. The server's periodic refresh
+never overwrites a logged-in session with an anonymous one.
 
 ## The search form
 
@@ -60,6 +118,12 @@ Built for a foreign visitor who knows where they need to be and not much else ab
   stop. Picking one measures distances from that landmark and filters to the whole line,
   capped at 1.5 km, since Tujia's own "near the line" reaches 4 km out. A station or line
   set by hand in Filters shows here as "Custom".
+- **Where to stay**, inside Filters, gives 3–6 neighbourhoods per city, each with a line on
+  what it is like and who it suits ("Kecun: two stops from the fair on Line 8… usually better
+  value than Pazhou") and its distance to the nearest landmark. **Search …** runs the
+  search around that area's metro station. The tips are hand-written in `areas` in
+  `src/catalog/cities.ts`; one whose station disappears from a regenerated catalog is
+  dropped rather than shown with a dead button.
 - **Everything else waits behind Filters.** A sentence beside the button says what is applied
   ("Within 1.5 km of Line 8 · Kitchen available · Accepts foreign guests"), so the panel never has to
   be opened just to check. The button counts what differs from the defaults; **Clear** puts
@@ -167,14 +231,10 @@ requests, so dedupe by `id` when appending — the web UI does.
 ## Keeping it working
 
 If search returns `401 Tujia session rejected`, the login has expired (or the session was never
-logged in): run `bun run session -- --login` again, or paste fresh cookies into `cookies.txt`.
-The file is re-read automatically, **no restart needed**.
+logged in): see [Getting a session](#getting-a-session-cookiestxt).
 
 If the page says "The server is not responding", the proxy itself is down (or a CDN in front
 of it is answering with an error page). Start it with `bun run start`.
-
-Accepted formats: one `name=value` per line (`#` for comments), or a single pasted
-`Cookie: a=1; b=2` header line. Use `TUJIA_COOKIES_FILE` to point elsewhere.
 
 Session minting needs Playwright's Chromium. If it fails with `Executable doesn't exist`, run
 `npx playwright install chromium`. The running server's automatic refresh reinstalls it by
@@ -220,6 +280,8 @@ advice.
 2. Add it to `CITIES` in `src/catalog/cities.ts`, with at least one landmark whose coordinates
    come from that city's own taxonomy. Ids already scouted but not registered: Qingdao `8`,
    Wuxi `14`, Ningbo `16`, Dalian `18`, Jinan `19`, Kunming `31`, Guilin `32`, Xiamen `33`.
+   Give it a few `areas` too, each anchored on a metro station named as the catalog spells
+   it without `地铁站` (check after step 3: the server logs any it cannot find).
 3. `bun run catalog -- --city <slug>`, then add anything it reports as untranslated to
    `DISTRICT_MAP` / `AMENITY_MAP` in `src/utils/translator.ts`.
 

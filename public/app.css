@@ -246,6 +246,18 @@ body {
 .panel-summary { display: none; }
 
 /* amenity checkboxes */
+.areas { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.area {
+  padding: 9px 10px 10px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2);
+}
+.area p { margin: 0; }
+.area-head { font-size: 13.5px; }
+.area-head span { font-size: 12px; color: var(--ink-3); }
+.area .area-why { margin-top: 2px; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.area .area-dist { margin-top: 4px; font-size: 12px; color: var(--ink-3); }
+.area .suggest-chip { margin-top: 8px; }
+
 .amenities { display: flex; flex-direction: column; gap: 6px; }
 .amenities details {
   border: 1px solid var(--line); border-radius: 7px; background: var(--surface-2);

@@ -8,7 +8,7 @@ An English-language proxy over Tujia (途家, m.tujia.com), a Chinese short-term
 
 Every city-specific fact lives in one of two places, and nowhere else:
 
-- `src/catalog/cities.ts` — hand-written registry: Tujia cityId, names, pinyin, centre coordinates, the distance anchors ("landmarks") the UI offers, and `extraStations` — the rare station Tujia's taxonomy omits (Beijing's Daxing Airport terminus). Those are spliced in by `withExtraStations()` at load time, carry an empty `value` (not searchable, geometry only), and survive regeneration because the generated files never contain them.
+- `src/catalog/cities.ts` — hand-written registry: Tujia cityId, names, pinyin, centre coordinates, the distance anchors ("landmarks") the UI offers, the "Where to stay" neighbourhood tips (`areas`, each anchored on a station name that `routes/filters.ts` resolves against the catalog, dropping any it cannot find), and `extraStations` — the rare station Tujia's taxonomy omits (Beijing's Daxing Airport terminus). Those are spliced in by `withExtraStations()` at load time, carry an empty `value` (not searchable, geometry only), and survive regeneration because the generated files never contain them.
 - `src/catalog/<slug>.generated.ts` — one generated catalog per city: metro lines and stations, districts, attractions, filters, sort orders, price bands.
 
 `src/catalog/index.ts` joins the two; `getCatalog(cityId)` and `allStations(cityId)` are the entry points. Nothing outside the catalog directory should hardcode a cityId, a district name, or a landmark coordinate.
@@ -35,7 +35,7 @@ Ids were each verified by searching them and reading `cityName` back. Useful one
 ### Adding a city
 
 1. Search the candidate id and read `cityName` off a result — **the ids are not guessable.** The original `routes/cities.ts` shipped four guesses and three were wrong: `30` is Weihai, not Shenzhen. Verified: `45` = Guangzhou, `48` = Beijing, `49` = Shenzhen.
-2. Add the entry to `CITIES` in `src/catalog/cities.ts`, with at least one landmark lifted from that city's own taxonomy (so the coordinate is bd09, like everything else).
+2. Add the entry to `CITIES` in `src/catalog/cities.ts`, with at least one landmark lifted from that city's own taxonomy (so the coordinate is bd09, like everything else). Add a few `areas` too: their `station` is the catalog's Chinese name without `地铁站`.
 3. `bun run catalog -- --city <slug>`. The generator stubs the file, rewrites `src/catalog/index.ts`, then fills it.
 4. Add any districts it reports to `DISTRICT_MAP`, and any filters it reports falling back to pinyin to `AMENITY_MAP` — both in `utils/translator.ts`.
 

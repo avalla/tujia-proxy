@@ -15,14 +15,21 @@
   display: grid; gap: 6px; border-radius: var(--radius); overflow: hidden;
   grid-template-columns: repeat(4, 1fr); position: relative;
 }
-.gallery .shot { display: block; aspect-ratio: 1; background: var(--surface-2); }
+.gallery .shot {
+  display: block; aspect-ratio: 1; padding: 0; border: 0; cursor: zoom-in;
+  background: var(--surface-2);
+}
+.gallery .shot:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 .gallery .shot.hero { grid-column: span 2; grid-row: span 2; aspect-ratio: 1; }
 .gallery img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.gallery .more-shots {
-  position: absolute; right: 10px; bottom: 10px;
-  background: rgba(0, 0, 0, .65); color: #fff;
-  font-size: 12px; padding: 4px 10px; border-radius: 999px;
+.gallery-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.gallery-btn {
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none;
+  padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: 999px;
+  background: var(--surface); cursor: pointer;
 }
+.gallery-btn:hover { border-color: var(--accent); color: var(--accent); }
+.gallery-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ── head ────────────────────────────────────────────────────────────── */
 .head { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 22px; align-items: start; }

@@ -342,12 +342,65 @@ body {
 }
 
 .card-media { position: relative; aspect-ratio: 3 / 2; background: var(--surface-2); }
-.card-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.card-media .shots {
-  position: absolute; right: 8px; bottom: 8px;
-  background: rgba(0, 0, 0, .62); color: #fff;
-  font-size: 11px; padding: 2px 7px; border-radius: 999px;
+.card-media .slides { height: 100%; cursor: zoom-in; }
+.card-media img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; display: block; scroll-snap-align: start; }
+
+/* ── slider: a scroll-snap row, shared by the cards and the lightbox ── */
+.slider .slides {
+  display: flex; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
 }
+.slider .slides::-webkit-scrollbar { display: none; }
+.slide-nav {
+  position: absolute; top: 50%; translate: 0 -50%;
+  width: 32px; height: 32px; display: grid; place-items: center; padding: 0 0 3px;
+  font: inherit; font-size: 22px; line-height: 1;
+  color: #fff; background: rgba(0, 0, 0, .5); border: 0; border-radius: 50%; cursor: pointer;
+}
+.slide-prev { left: 8px; }
+.slide-next { right: 8px; }
+.slide-nav:disabled { visibility: hidden; }
+.slide-nav:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.slide-count {
+  position: absolute; right: 8px; bottom: 8px; margin: 0;
+  background: rgba(0, 0, 0, .62); color: #fff;
+  font-size: 11px; padding: 2px 7px; border-radius: 999px; font-variant-numeric: tabular-nums;
+}
+/* A mouse gets the arrows on hover; touch swipes and keeps the photo clear. */
+.card-media .slide-nav { opacity: 0; transition: opacity .15s; }
+.card-media:hover .slide-nav, .card-media .slide-nav:focus-visible { opacity: 1; }
+@media (hover: none) { .card-media .slide-nav { display: none; } }
+
+/* ── lightbox: every photo and video, full screen ──────────────────── */
+.lightbox {
+  width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0;
+  border: 0; background: #000; color: #fff;
+}
+.lightbox::backdrop { background: #000; }
+.lightbox .slides { height: 100%; }
+.lightbox .slides:focus-visible { outline: none; }
+.lightbox .slide {
+  flex: 0 0 100%; margin: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px;
+  scroll-snap-align: start; padding: 56px 16px 48px;
+}
+.lightbox .slide img, .lightbox .slide video {
+  max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; display: block;
+}
+.lightbox .slide video { width: min(100%, 1100px); background: #000; }
+.lightbox figcaption { font-size: 13px; color: rgba(255, 255, 255, .75); }
+.lightbox .slide-nav { width: 44px; height: 44px; font-size: 28px; background: rgba(255, 255, 255, .14); }
+.lightbox .slide-prev { left: 16px; }
+.lightbox .slide-next { right: 16px; }
+.lightbox .slide-count { top: 16px; bottom: auto; left: 16px; right: auto; font-size: 13px; padding: 4px 10px; }
+.lightbox-close {
+  position: absolute; top: 10px; right: 12px; width: 44px; height: 44px;
+  font: inherit; font-size: 30px; line-height: 1; color: #fff;
+  background: transparent; border: 0; cursor: pointer;
+}
+.lightbox-close:focus-visible { outline: 2px solid #fff; }
+.lightbox-open { overflow: hidden; }
+@media (hover: none) { .lightbox .slide-nav { display: none; } }
 .card-media .unavailable {
   position: absolute; inset: 0; display: grid; place-items: center;
   background: rgba(0, 0, 0, .55); color: #fff; font-size: 13px; font-weight: 600;

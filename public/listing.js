@@ -68,18 +68,29 @@ function render(d) {
   const parts = [];
 
   // ── gallery ────────────────────────────────────────────────────────────
-  if (d.images.length) {
-    parts.push(`<section class="gallery">
-      ${d.images
-        .slice(0, 9)
-        .map(
-          (src, i) =>
-            `<a class="shot${i === 0 ? ' hero' : ''}" href="${esc(src)}" target="_blank" rel="noreferrer noopener">
-               <img src="${esc(src)}" alt="" loading="${i < 3 ? 'eager' : 'lazy'}" referrerpolicy="no-referrer">
-             </a>`
-        )
-        .join('')}
-      ${d.images.length > 9 ? `<span class="more-shots">+${d.images.length - 9} more</span>` : ''}
+  // Videos lead the viewer, then every photo; a tile opens it on that photo.
+  const videos = d.videos || [];
+  if (d.images.length || videos.length) {
+    const videoLabel = videos.length === 1
+      ? `▶ Watch video${videos[0].seconds ? ` · ${fmtSeconds(videos[0].seconds)}` : ''}`
+      : `▶ ${videos.length} videos`;
+    parts.push(`<section class="gallery-wrap">
+      <div class="gallery">
+        ${d.images
+          .slice(0, 9)
+          .map(
+            (src, i) =>
+              `<button type="button" class="shot${i === 0 ? ' hero' : ''}" data-shot="${i}" aria-label="Photo ${i + 1} of ${d.images.length}">
+                 <img src="${esc(src)}" alt="" loading="${i < 3 ? 'eager' : 'lazy'}" referrerpolicy="no-referrer">
+               </button>`
+          )
+          .join('')}
+      </div>
+      <div class="gallery-actions">
+        ${videos.length ? `<button type="button" class="gallery-btn" data-shot="video">${videoLabel}</button>` : ''}
+        ${d.images.length ? `<button type="button" class="gallery-btn" data-shot="0">Show all ${d.images.length} photos</button>` : ''}
+        ${d.vrUrl ? `<a class="gallery-btn" href="${esc(d.vrUrl)}" target="_blank" rel="noreferrer noopener">360° tour ↗</a>` : ''}
+      </div>
     </section>`);
   }
 
@@ -288,6 +299,27 @@ function render(d) {
   }
 
   document.getElementById('detail').innerHTML = parts.join('');
+  wireGallery(d);
+}
+
+/** Tiles and buttons open the viewer: videos first, then every photo. */
+function wireGallery(d) {
+  const videos = d.videos || [];
+  const items = [
+    ...videos.map((v) => ({
+      type: 'video',
+      src: v.url,
+      poster: v.poster,
+      caption: v.kind === 'host' ? 'Filmed by the host' : null,
+    })),
+    ...d.images.map((src) => ({ type: 'image', src })),
+  ];
+  for (const el of document.querySelectorAll('[data-shot]')) {
+    el.addEventListener('click', () => {
+      const shot = el.dataset.shot;
+      openLightbox(items, shot === 'video' ? 0 : videos.length + Number(shot));
+    });
+  }
 }
 
 load();

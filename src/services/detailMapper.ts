@@ -41,6 +41,28 @@ function parseTag(t: any): { label: string; count: number } | null {
 }
 
 /**
+ * `housePicture` carries two kinds of video: `houseVideos[]`, the listing's own, and
+ * `landlordShootVideo`, the host's "real shot" walkthrough. `houseVideoURL` at the top
+ * repeats the first listing video, so it is not read separately. Both are plain mp4s
+ * on pic.tujia.com, served with `access-control-allow-origin: *` and no Referer check.
+ * A duration of 0 means Tujia did not record one, not a zero-length clip.
+ */
+function mapVideos(pics: any): HotelDetailEn['videos'] {
+  const shot = pics.landlordShootVideo;
+  const raw = [
+    ...(pics.houseVideos ?? []).map((v: any) => ({ v, kind: 'listing' as const })),
+    ...(shot?.houseVideoURL ? [{ v: shot, kind: 'host' as const }] : []),
+  ];
+  const seen = new Set<string>();
+  return raw.flatMap(({ v, kind }) => {
+    const url = v?.houseVideoURL;
+    if (!url || seen.has(url)) return [];
+    seen.add(url);
+    return [{ url, poster: v.defaultPictureURL || null, seconds: v.houseVideoTimeSpan || null, kind }];
+  });
+}
+
+/**
  * Map `house/gethouse/v3/bnb` to English.
  *
  * The shape is completely different from the search-list item, so this is a separate
@@ -221,6 +243,8 @@ export function mapDetailToEnglish(
     images: (top.housePicture?.housePics ?? [])
       .map((p: any) => (typeof p === 'string' ? p : p?.url || p?.pictureURL))
       .filter(Boolean),
+    videos: mapVideos(top.housePicture ?? {}),
+    vrUrl: top.housePicture?.houseVRURL || null,
 
     amenities: facilityGroups,
     amenitiesUnavailable: unavailable,

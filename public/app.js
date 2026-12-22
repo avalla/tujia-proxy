@@ -1134,7 +1134,6 @@ function card(h) {
   const el = document.createElement('article');
   el.className = 'card';
 
-  const img = h.images[0] || '';
   const landmarkKm = h.location.distanceToLandmarkKm;
   const anchor = h.location.distanceToSearchAnchorM;
 
@@ -1189,9 +1188,17 @@ function card(h) {
   ].join('');
 
   el.innerHTML = `
-    <div class="card-media">
-      ${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}
-      ${h.imageCount > 1 ? `<span class="shots">${h.imageCount} photos</span>` : ''}
+    <div class="card-media slider">
+      <div class="slides">${h.images
+        .map((src, i) => `<img src="${esc(src)}" alt="Photo ${i + 1} of ${h.images.length}" loading="lazy" referrerpolicy="no-referrer">`)
+        .join('')}</div>
+      ${
+        h.images.length > 1
+          ? `<button type="button" class="slide-nav slide-prev" aria-label="Previous photo">‹</button>
+             <button type="button" class="slide-nav slide-next" aria-label="Next photo">›</button>
+             <span class="slide-count"></span>`
+          : ''
+      }
       ${h.available ? '' : '<div class="unavailable">Not available</div>'}
     </div>
     <div class="card-body">
@@ -1218,6 +1225,15 @@ function card(h) {
         <a class="book" href="${esc(detailHref(h))}" target="_blank" rel="noopener">Details ↗</a>
       </div>
     </div>`;
+
+  // Every photo the search returned, swipeable in place; a tap opens them full screen.
+  const media = el.querySelector('.card-media');
+  if (h.images.length) {
+    const slider = wireSlider(media);
+    media.querySelector('.slides').addEventListener('click', () =>
+      openLightbox(h.images.map((src) => ({ type: 'image', src })), slider.index())
+    );
+  }
   return el;
 }
 

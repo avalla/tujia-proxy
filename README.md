@@ -147,6 +147,10 @@ Built for a foreign visitor who knows where they need to be and not much else ab
   Tujia's taxonomy leaves Beijing's Daxing Airport terminus off its own airport line
 - **~100 filters per city** translated — accepts foreign guests, near metro, free parking,
   kitchen, instant confirmation, rating floors, and the rest of Tujia's taxonomy
+- **Every photo, and the videos** — result cards swipe through all of a listing's photos
+  (arrows on a desktop, a counter on each), and a tap opens them full screen. The detail page
+  adds the listing's walkthrough videos and the host's own "real shot" clip, played in the
+  same viewer, plus Tujia's 360° tour when there is one
 - **Translated detail pages** — photos, amenities grouped by room (and an honest list of
   what the place *lacks*), house rules, the cancellation timeline with dates converted,
   deposit terms, host stats and review sub-scores

@@ -246,6 +246,10 @@ export interface HotelDetailEn {
     stats: { label: string; value: string }[];
   };
   images: string[];
+  /** Walkthrough videos: the listing's own, then the host's "real shot" one. */
+  videos: { url: string; poster: string | null; seconds: number | null; kind: 'listing' | 'host' }[];
+  /** Tujia's 360° tour page, when the listing has one. */
+  vrUrl: string | null;
   amenities: { group: string; groupCn: string; items: NamedItem[] }[];
   /** Facilities Tujia explicitly marks as absent — shown so the list is honest. */
   amenitiesUnavailable: NamedItem[];

@@ -21,14 +21,14 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266015",
           "cn": "环城南路地铁站",
-          "en": "Huanchengnanlu Station",
+          "en": "Huancheng Nanlu Station",
           "lng": 102.727234,
           "lat": 25.030848
         },
         {
           "value": "1_266016",
           "cn": "昆明火车站地铁站",
-          "en": "Kunminghuochezhan Station",
+          "en": "Kunming Railway Station",
           "lng": 102.73016,
           "lat": 25.019842
         },
@@ -42,7 +42,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266018",
           "cn": "日新路地铁站",
-          "en": "Rixinlu Station",
+          "en": "Rixin Lu Station",
           "lng": 102.74144,
           "lat": 25.007627
         },
@@ -56,7 +56,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266020",
           "cn": "昌宏西路地铁站",
-          "en": "Changhongxilu Station",
+          "en": "Changhong Xilu Station",
           "lng": 102.75757,
           "lat": 24.99228
         },
@@ -70,14 +70,14 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266022",
           "cn": "珥季路地铁站",
-          "en": "Erjilu Station",
+          "en": "Erji Lu Station",
           "lng": 102.773445,
           "lat": 24.978529
         },
         {
           "value": "1_266023",
           "cn": "星耀路地铁站",
-          "en": "Xingyaolu Station",
+          "en": "Xingyao Lu Station",
           "lng": 102.77467,
           "lat": 24.962818
         },
@@ -105,28 +105,28 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266027",
           "cn": "春融街地铁站",
-          "en": "Chunrongjie Station",
+          "en": "Chunrong Jie Station",
           "lng": 102.83183,
           "lat": 24.890213
         },
         {
           "value": "1_266028",
           "cn": "驼峰街地铁站",
-          "en": "Tuofengjie Station",
+          "en": "Tuofeng Jie Station",
           "lng": 102.83585,
           "lat": 24.878904
         },
         {
           "value": "1_266029",
           "cn": "联大街地铁站",
-          "en": "Liandajie Station",
+          "en": "Lianda Jie Station",
           "lng": 102.84091,
           "lat": 24.866188
         },
         {
           "value": "1_266030",
           "cn": "谊康南路地铁站",
-          "en": "Yikangnanlu Station",
+          "en": "Yikang Nanlu Station",
           "lng": 102.84476,
           "lat": 24.853924
         },
@@ -154,7 +154,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_1093090",
           "cn": "宜和路地铁站",
-          "en": "Yihelu Station",
+          "en": "Yihe Lu Station",
           "lng": 102.85142,
           "lat": 24.891003
         },
@@ -168,7 +168,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_1095367",
           "cn": "昆明南火车站地铁站",
-          "en": "Kunmingnanhuochezhan Station",
+          "en": "Kunming South Railway Station",
           "lng": 102.8666,
           "lat": 24.876595
         }
@@ -190,7 +190,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266035",
           "cn": "龙头街地铁站",
-          "en": "Longtoujie Station",
+          "en": "Longtou Jie Station",
           "lng": 102.76027,
           "lat": 25.117859
         },
@@ -232,14 +232,14 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266041",
           "cn": "白云路地铁站",
-          "en": "Baiyunlu Station",
+          "en": "Baiyun Lu Station",
           "lng": 102.73034,
           "lat": 25.072536
         },
         {
           "value": "1_266042",
           "cn": "火车北站地铁站",
-          "en": "Huochebeizhan Station",
+          "en": "Huoche North Railway Station",
           "lng": 102.7287,
           "lat": 25.062864
         },
@@ -260,7 +260,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266045",
           "cn": "东风广场地铁站",
-          "en": "Dongfengguangchang Station",
+          "en": "Dongfeng Guangchang Station",
           "lng": 102.725975,
           "lat": 25.044483
         },
@@ -274,7 +274,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266015",
           "cn": "环城南路地铁站",
-          "en": "Huanchengnanlu Station",
+          "en": "Huancheng Nanlu Station",
           "lng": 102.727234,
           "lat": 25.030848
         }
@@ -289,7 +289,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266049",
           "cn": "西山公园地铁站",
-          "en": "Xishangongyuan Station",
+          "en": "Xishan Gongyuan Station",
           "lng": 102.624466,
           "lat": 24.990294
         },
@@ -317,7 +317,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266053",
           "cn": "大渔路地铁站",
-          "en": "Dayulu Station",
+          "en": "Dayu Lu Station",
           "lng": 102.64212,
           "lat": 25.0336
         },
@@ -338,7 +338,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266056",
           "cn": "昌源中路地铁站",
-          "en": "Changyuanzhonglu Station",
+          "en": "Changyuan Zhonglu Station",
           "lng": 102.66348,
           "lat": 25.052338
         },
@@ -373,21 +373,21 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266061",
           "cn": "五一路地铁站",
-          "en": "Wuyilu Station",
+          "en": "Wuyi Lu Station",
           "lng": 102.71243,
           "lat": 25.0439
         },
         {
           "value": "1_266045",
           "cn": "东风广场地铁站",
-          "en": "Dongfengguangchang Station",
+          "en": "Dongfeng Guangchang Station",
           "lng": 102.725975,
           "lat": 25.044483
         },
         {
           "value": "1_266063",
           "cn": "拓东体育馆地铁站",
-          "en": "Tuodongtiyuguan Station",
+          "en": "Tuodong Tiyuguan Station",
           "lng": 102.73627,
           "lat": 25.044436
         },
@@ -437,7 +437,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_1095283",
           "cn": "金川路地铁站",
-          "en": "Jinchuanlu Station",
+          "en": "Jinchuan Lu Station",
           "lng": 102.66403,
           "lat": 25.105053
         },
@@ -451,7 +451,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_1095289",
           "cn": "海屯路地铁站",
-          "en": "Haitunlu Station",
+          "en": "Haitun Lu Station",
           "lng": 102.670876,
           "lat": 25.081718
         },
@@ -465,7 +465,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_1095295",
           "cn": "金鼎山北路地铁站",
-          "en": "Jindingshanbeilu Station",
+          "en": "Jindingshan Beilu Station",
           "lng": 102.691376,
           "lat": 25.070124
         },
@@ -486,14 +486,14 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266042",
           "cn": "火车北站地铁站",
-          "en": "Huochebeizhan Station",
+          "en": "Huoche North Railway Station",
           "lng": 102.7287,
           "lat": 25.062864
         },
         {
           "value": "1_1095307",
           "cn": "白龙路地铁站",
-          "en": "Bailonglu Station",
+          "en": "Bailong Lu Station",
           "lng": 102.741234,
           "lat": 25.055897
         },
@@ -549,7 +549,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_1095331",
           "cn": "玉缘路地铁站",
-          "en": "Yuyuanlu Station",
+          "en": "Yuyuan Lu Station",
           "lng": 102.7933,
           "lat": 24.97038
         },
@@ -605,7 +605,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_1095355",
           "cn": "祥丰街地铁站",
-          "en": "Xiangfengjie Station",
+          "en": "Xiangfeng Jie Station",
           "lng": 102.809425,
           "lat": 24.863558
         },
@@ -619,7 +619,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266029",
           "cn": "联大街地铁站",
-          "en": "Liandajie Station",
+          "en": "Lianda Jie Station",
           "lng": 102.84091,
           "lat": 24.866188
         },
@@ -633,7 +633,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_1095367",
           "cn": "昆明南火车站地铁站",
-          "en": "Kunmingnanhuochezhan Station",
+          "en": "Kunming South Railway Station",
           "lng": 102.8666,
           "lat": 24.876595
         }
@@ -669,14 +669,14 @@ export const CATALOG: Catalog = {
         {
           "value": "1_30792254",
           "cn": "穿金路地铁站",
-          "en": "Chuanjinlu Station",
+          "en": "Chuanjin Lu Station",
           "lng": 102.73609,
           "lat": 25.06111
         },
         {
           "value": "1_266042",
           "cn": "火车北站地铁站",
-          "en": "Huochebeizhan Station",
+          "en": "Huoche North Railway Station",
           "lng": 102.7287,
           "lat": 25.062864
         },
@@ -690,14 +690,14 @@ export const CATALOG: Catalog = {
         {
           "value": "1_30792263",
           "cn": "华山西路地铁站",
-          "en": "Huashanxilu Station",
+          "en": "Huashan Xilu Station",
           "lng": 102.71398,
           "lat": 25.050957
         },
         {
           "value": "1_266061",
           "cn": "五一路地铁站",
-          "en": "Wuyilu Station",
+          "en": "Wuyi Lu Station",
           "lng": 102.71243,
           "lat": 25.0439
         },
@@ -718,7 +718,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_30792275",
           "cn": "金兰路地铁站",
-          "en": "Jinlanlu Station",
+          "en": "Jinlan Lu Station",
           "lng": 102.69693,
           "lat": 25.020033
         },
@@ -746,7 +746,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_30792287",
           "cn": "迎海路地铁站",
-          "en": "Yinghailu Station",
+          "en": "Yinghai Lu Station",
           "lng": 102.67055,
           "lat": 24.989763
         },
@@ -760,7 +760,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_30792293",
           "cn": "兴体路地铁站",
-          "en": "Xingtilu Station",
+          "en": "Xingti Lu Station",
           "lng": 102.68665,
           "lat": 24.981077
         },
@@ -788,7 +788,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_30792305",
           "cn": "滇池国际会展中心地铁站",
-          "en": "Dianchiguojihuizhanzhongxin Station",
+          "en": "Dianchiguoji Huizhan Zhongxin Station",
           "lng": 102.71484,
           "lat": 24.94518
         },
@@ -831,7 +831,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_266073",
           "cn": "机场中心地铁站",
-          "en": "Jichangzhongxin Station",
+          "en": "Airport Zhongxin Station",
           "lng": 102.93443,
           "lat": 25.10183
         },
@@ -852,7 +852,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_9608983",
           "cn": "东郊路地铁站",
-          "en": "Dongjiaolu Station",
+          "en": "Dongjiao Lu Station",
           "lng": 102.747574,
           "lat": 25.034147
         },

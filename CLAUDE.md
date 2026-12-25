@@ -96,7 +96,7 @@ The shapes live in `src/catalog/types.ts`, hand-written, so the generator emits 
 English names come from three sources, in priority order:
 1. hand dictionaries in `scripts/generate-catalog.ts` (group names, sort orders, metro line names)
 2. `translateAmenity()` from `utils/translator.ts` — so the mapper and the UI share one vocabulary
-3. pinyin transliteration via `pinyin-pro`, for the ~400 metro stations nobody has translated
+3. pinyin transliteration via `pinyin-pro`, for the metro stations nobody has translated — `scripts/romanize.ts`, spaced the way Chinese place names are: the proper name as one word, each generic ending apart (`Zhujiang Xincheng`, `Tiyu Xilu`, `Renmin Lu`), a final compass character and a railway-station name translated (`Chebei South`, `Guangzhou East Railway Station`). Only known endings are split, and only when two characters of name remain (`Kecun`): an ICU dictionary segmenter was tried and guessed wrong boundaries (`Pu Dianlu` for 浦电路). The committed catalogs were re-romanized with it on 2026-12-25 (1,750 stations) without refetching, only where the old run-on form was still in place; the UI still matches the old run-on spelling, so links saved before then keep working.
 
 Tujia ships an `englishName` field on every filter item and leaves it `null` in every single case, and only romanizes attractions/universities/hospitals — never stations or districts. Hence step 3. Transliteration runs at **generation** time, not runtime, so the output is diffable and correctable.
 
@@ -137,7 +137,7 @@ Three rules, each learned the hard way:
 
 - **Send at most one.** Two whole-line conditions do not OR — Tujia honours only the last (Line 3's two ids gave 8902 and 6107; both together gave 6107).
 - **A station beats a line.** Both are type-5 geo conditions and only one is honoured, so `buildConditions()` sends the station when `metroStationId` is set and ignores `metroLineId`. The UI mirrors this by disabling the line select.
-- **Repeated line names are not duplicates.** Line 3 genuinely branches at Tiyu Xilu, so segments are kept separate and disambiguated by terminus (`Line 3 · Tiyuxilu ↔ Jichangbei`). The generator only drops a segment whose stations are a strict subset of a longer same-named one — that removed exactly one 1-station "Line 2" stub.
+- **Repeated line names are not duplicates.** Line 3 genuinely branches at Tiyu Xilu, so segments are kept separate and disambiguated by terminus (`Line 3 · Tiyu Xilu ↔ Airport North`). The generator only drops a segment whose stations are a strict subset of a longer same-named one — that removed exactly one 1-station "Line 2" stub.
 
 `MetroLine` therefore carries both `en` (short, for card badges) and `label` (unique, for the picker).
 
@@ -175,6 +175,7 @@ Three things worth knowing before editing it:
 
 - **Switching city reloads the whole catalog.** `loadCatalog(cityId)` refetches `/api/v1/filters?city=…` and re-renders the line select, the station list, the sort orders and every amenity group, because all four are per-city vocabularies. Those render functions therefore **clear their host element first** — they used to append, which was safe only while the catalog was loaded once at boot.
 - **Listing titles are synthesized.** Tujia's `unitName` is Chinese keyword-spam (`广州天河区/新装修/清新雅致复式/琶洲交易会/...`) and there is no English title anywhere in the API. `headline()` in `app.js` builds a readable line out of the structured facts instead (`"Entire apartment · 67 m² in Liwan"`) and the original is kept underneath in a `lang="zh-CN"` element. Don't "fix" this by showing the raw name as the title.
+- **A card shows no Chinese it can avoid.** Order: title, price, rating with its scale and English word (`4.9/5 Excellent`, from `translateRatingLabel`), one location line (station, walk, distance to the searched anchor and to the landmark), then at most one deal and three amenities. Tujia's guest quote (`reviewHighlight`) is always Chinese, so the card leaves it out. Promo copy goes through `translateAmenity()` patterns, and both promos and amenity chips still holding CJK are dropped from the card (the API keeps `promotionsOriginal` / `amenitiesOriginal`). New tags turn up as Tujia invents them: walk a few live searches' `houseTagsForCD` from the server and add the misses to `AMENITY_MAP`, as was done for ~110 of them on 2026-12-25.
 - **Colours are tokens in `:root` with a `prefers-color-scheme: dark` override.** `--ink-3` is tuned to the WCAG AA threshold against `--surface` in both themes; if you darken/lighten it, re-check contrast.
 
 ## Two independent data paths

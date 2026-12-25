@@ -16,7 +16,7 @@
  * Transliteration happens here rather than at runtime so the output is committed,
  * diffable, and hand-correctable.
  */
-import { pinyin } from 'pinyin-pro';
+import { romanize, romanizePlace } from './romanize';
 import { writeFileSync, mkdirSync, existsSync } from 'fs';
 import { translateAmenity, translateDistrict } from '../src/utils/translator';
 import { CITIES, findCity, type City } from '../src/catalog/cities';
@@ -82,41 +82,7 @@ const SORT_EN: Record<string, string> = {
   '点评数多→少': 'Most reviewed',
 };
 
-/** Title-case a Chinese string via pinyin: 万胜围 -> Wanshengwei */
-function romanize(cn: string): string {
-  // Parenthetical qualifiers are always noise once transliterated — 西岭雪山（滑雪场景区）
-  // becomes "Xilingxueshan（huaxuechangjingqu）", brackets and all. Strip here rather
-  // than only in romanizePlace: attractions that ship a pingYin flag skip that path.
-  cn = cn.replace(/[（(][^）)]*[）)]/g, '').trim();
-  const syllables = pinyin(cn, { toneType: 'none', type: 'array' }) as string[];
-  const joined = syllables.join('').replace(/\s+/g, '');
-  if (!joined) return cn;
-  return joined.charAt(0).toUpperCase() + joined.slice(1).toLowerCase();
-}
-
-/** Romanize a place name, translating the common structural suffixes. */
-function romanizePlace(cn: string): string {
-  // Drop parenthetical qualifiers — 机场北(2号航站楼) romanizes to an unreadable blob.
-  cn = cn.replace(/[（(][^）)]*[）)]/g, '').trim();
-  const suffixes: [RegExp, string][] = [
-    [/地铁站$/, ' Station'],
-    [/火车站$/, ' Railway Station'],
-    [/汽车客运站$/, ' Bus Station'],
-    [/汽车站$/, ' Bus Station'],
-    [/机场$/, ' Airport'],
-    [/大学$/, ' University'],
-    [/学院$/, ' College'],
-    [/医院$/, ' Hospital'],
-    [/公园$/, ' Park'],
-    [/广场$/, ' Plaza'],
-    [/口岸$/, ' Port'],
-    [/区$/, ' District'],
-  ];
-  for (const [re, en] of suffixes) {
-    if (re.test(cn)) return romanize(cn.replace(re, '')) + en;
-  }
-  return romanize(cn);
-}
+// romanize() / romanizePlace() live in ./romanize, spaced by word: "Zhujiang Xincheng".
 
 /**
  * Lines whose names carry real words rather than a place — pinyin turns those into
@@ -375,7 +341,7 @@ async function generateCity(client: TujiaClient, city: City): Promise<string> {
       en: s.en, // short form, used for the badges on listing cards
       label:
         (labelCounts.get(s.base) || 0) > 1 && s.stations.length > 1
-          ? `${s.base} · ${s.stations[0].en.replace(/ Station$/, '')} ↔ ${s.stations[s.stations.length - 1].en.replace(/ Station$/, '')}`
+          ? `${s.base} · ${s.stations[0].en.replace(/(?<!Railway) Station$/, '')} ↔ ${s.stations[s.stations.length - 1].en.replace(/(?<!Railway) Station$/, '')}`
           : s.base,
       filterValue: s.filterValue,
       stations: s.stations,

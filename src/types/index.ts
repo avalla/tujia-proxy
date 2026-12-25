@@ -147,6 +147,7 @@ export interface HotelEn {
   rating: number | null;
   ratingLabel: string | null;
   reviewCount: number;
+  /** A short guest quote, in Chinese: Tujia never translates reviews. */
   reviewHighlight: string | null;
   favoriteCount: number;
   location: LocationEn;
@@ -164,8 +165,10 @@ export interface HotelEn {
   available: boolean;
   amenities: string[];
   amenitiesOriginal: string[];
-  /** Discount copy from Tujia's promo strip, e.g. "连住优惠减53". Left untranslated — the amounts are dynamic. */
+  /** Tujia's promo strip in English ("¥53 off multi-night stays"); entries with no translation are dropped. */
   promotions: string[];
+  /** The promo strip as Tujia sent it, e.g. "连住优惠减53". */
+  promotionsOriginal: string[];
 }
 
 export interface NamedItem {

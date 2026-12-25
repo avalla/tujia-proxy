@@ -2,6 +2,8 @@ import { HotelEn } from '../types';
 import {
   translateDistrict,
   translateAmenity,
+  translateRatingLabel,
+  hasChinese,
   parseOccupancy,
   parseLayout,
   Occupancy,
@@ -56,6 +58,8 @@ interface UnitSummary {
 
 const summaryText = (summaries: UnitSummary[], textType: string): string =>
   summaries.find((s) => s.textType === textType)?.text || '';
+
+const englishOrNull = (s: string): string | null => (s && !hasChinese(s) ? s : null);
 
 /**
  * Map one element of `data.items` from `search/v2/searchhouse/bnb` to English.
@@ -117,7 +121,8 @@ export function mapToEnglish(raw: any, ctx: MapContext = mapContext(DEFAULT_CITY
     currency: 'EUR',
 
     rating: typeof comment.overall === 'number' ? comment.overall : null,
-    ratingLabel: comment.scoreTitle || null,
+    // "超赞" → "Excellent"; a word the table does not know is dropped, not shown in Chinese.
+    ratingLabel: englishOrNull(translateRatingLabel(comment.scoreTitle || '')),
     reviewCount: comment.totalCount ?? 0,
     // Tujia wraps the quoted highlight in fullwidth quotes; strip them.
     reviewHighlight: comment.commentBrief ? String(comment.commentBrief).replace(/[“”"]/g, '') : null,
@@ -186,6 +191,9 @@ export function mapToEnglish(raw: any, ctx: MapContext = mapContext(DEFAULT_CITY
 
     amenities: amenitiesCn.map(translateAmenity),
     amenitiesOriginal: amenitiesCn,
-    promotions: promotionsCn,
+    // Promo copy is generated ("连住优惠减53"), so it goes through the patterns; any
+    // that still holds Chinese is dropped rather than shown untranslated.
+    promotions: promotionsCn.map(translateAmenity).filter((p) => !hasChinese(p)),
+    promotionsOriginal: promotionsCn,
   };
 }

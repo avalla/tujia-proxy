@@ -266,6 +266,17 @@ function syncLandmark() {
 
 /** A line counts as serving a landmark if one of its stops is a walk away from it. */
 const ADVICE_MAX_KM = 2;
+/**
+ * How far from a suggested line a stay may be. Tujia's own "near the line" reaches 4 km
+ * out (53 minutes on foot), which is no advice at all, so a suggestion always comes with
+ * this walkable radius, and says so.
+ */
+const LINE_KM = '1.5';
+/** Minutes on foot at 4.5 km/h, as utils/geo.ts walkMinutes() counts them. */
+const walkMinutes = (km) => Math.max(1, Math.ceil((km / 4.5) * 60));
+/** Best location's line suggestions by option value: `{ mark, line, station, d }`. */
+const lineSuggestions = new Map();
+const lineSuggestion = (value) => lineSuggestions.get(value);
 /** Option value for "a location was set in Filters that this menu does not list". */
 const CUSTOM_LOCATION = 'custom';
 
@@ -284,6 +295,7 @@ const AREA_PREFIX = 'area:';
 function renderBestLocation() {
   const sel = $('bestLocation');
   sel.textContent = '';
+  lineSuggestions.clear();
   const add = (parent, value, text, disabled = false) => {
     const o = document.createElement('option');
     o.value = value;
@@ -316,22 +328,28 @@ function renderBestLocation() {
         if (!prev || d < prev.d) byLine.set(line.en, { line, station: s, d });
       }
     }
-    const near = [...byLine.values()]
-      .filter((x) => x.d <= ADVICE_MAX_KM)
-      .sort((a, b) => a.d - b.d)
-      .slice(0, 4);
+    // Two lines through the same stop read as one suggestion twice ("Line 12 ·
+    // Guozhan North", "Line 20 · Guozhan North"). Keep the longer line: more of the
+    // city is a direct ride from it.
+    const byStop = new Map();
+    for (const x of byLine.values()) {
+      if (x.d > ADVICE_MAX_KM) continue;
+      const prev = byStop.get(x.station.cn);
+      if (!prev || x.line.stations.length > prev.line.stations.length) byStop.set(x.station.cn, x);
+    }
+    const near = [...byStop.values()].sort((a, b) => a.d - b.d).slice(0, 4);
 
     const group = document.createElement('optgroup');
-    group.label = `Near ${mark.name}`;
+    group.label = `Within ${LINE_KM} km of a line to ${mark.name}`;
     if (!near.length) {
       // Saying so beats recommending a line whose nearest stop is a taxi ride away.
       add(group, '', `No metro stop within ${ADVICE_MAX_KM} km`, true);
     }
     for (const { line, station, d } of near) {
-      const walk = Math.max(1, Math.ceil((d / 4.5) * 60)); // utils/geo.ts walkMinutes(), 4.5 km/h
+      lineSuggestions.set(`${mark.key}|${line.filterValue}`, { mark, line, station, d });
       const o = add(group, `${mark.key}|${line.filterValue}`,
-        `${line.en} · ${station.en.replace(/ Station$/, '')}, ${walk} min walk`);
-      o.title = `Stay anywhere along ${line.label}: its ${station.en} stop is ${d.toFixed(1)} km from ${mark.name}`;
+        `${line.en} · off at ${stationName(station.en)}, ${walkMinutes(d)} min walk`);
+      o.title = `Stay within ${LINE_KM} km of ${line.label}: its ${stationName(station.en)} stop is ${d.toFixed(1)} km from ${mark.name}`;
     }
     sel.appendChild(group);
   }
@@ -379,10 +397,9 @@ function onBestLocationChange() {
     $('metroLine').value = line;
   }
   syncLocationHint();
-  // Tujia's own "near the line" reaches 4 km out (53 minutes on foot), which is no
-  // advice at all, so a suggestion always comes with a walkable radius.
-  if (v) $('maxLineKm').value = '1.5';
+  if (v) $('maxLineKm').value = LINE_KM;
   syncClearButton();
+  syncLocationWhy();
 }
 
 /**
@@ -418,8 +435,19 @@ function syncBestLocation() {
 function syncLocationWhy() {
   syncIntroAreas();
   const el = $('location-why');
-  const area = areaOf($('bestLocation').value);
-  el.hidden = !area;
+  const v = $('bestLocation').value;
+  const area = areaOf(v);
+  const pick = !area && v.includes('|') && lineSuggestion(v);
+  el.hidden = !area && !pick;
+  if (pick) {
+    // A line pick quietly adds a radius; say what it does and where to change it.
+    const km = $('maxLineKm').value;
+    el.innerHTML =
+      `<strong>Along ${esc(pick.line.en)}:</strong> stays ${km ? `within ${esc(km)} km of` : 'near'} the line, ` +
+      `so ${esc(pick.mark.name)} is a direct ride. Get off at ${esc(stationName(pick.station.en))}, ` +
+      `${walkMinutes(pick.d)} min walk. Change the distance in Filters.`;
+    return;
+  }
   if (!area) return;
   const s = area.station;
   const near = (catalog.city.landmarks || [])
@@ -430,7 +458,7 @@ function syncLocationWhy() {
   el.innerHTML =
     `<strong>Why ${esc(area.name)}:</strong> ${esc(area.why)} ` +
     `<span class="where"><span lang="zh-CN">${esc(area.nameCn)}</span>` +
-    (s.place ? '' : ` · Metro: ${esc(s.en.replace(/ Station$/, ''))}`) +
+    (s.place ? '' : ` · Metro: ${esc(stationName(s.en))}`) +
     (near ? (near.d < 0.1 ? `, by ${esc(near.mark.name)}` : `, ${near.d.toFixed(1)} km to ${esc(near.mark.name)}`) : '') + '.</span>';
 }
 
@@ -733,8 +761,10 @@ function selectedStation() {
   if (!text) return null;
   const exact = stationByLabel.get(text);
   if (exact) return exact;
-  // Catalog names carry a "Station" suffix nobody types, so compare without it.
-  const bare = (s) => s.toLowerCase().replace(/\s+station$/, '').trim();
+  // Catalog names carry a "Station" suffix nobody types, so compare without it, and
+  // without spaces: "zhujiangxincheng" (how names read before 2026-12) still finds
+  // "Zhujiang Xincheng", so links saved then keep working.
+  const bare = (s) => s.toLowerCase().replace(/\s+station$/, '').replace(/[\s']/g, '');
   const want = bare(text);
   const all = [...stationByLabel.values()];
   // Catalog names end in 地铁站 ("metro station"); people type the bare name or 站.
@@ -893,7 +923,7 @@ function describeActiveFilters() {
   const bits = [];
   const station = selectedStation();
   const line = $('metroLine').value && $('metroLine').selectedOptions[0]?.textContent.split(' · ')[0];
-  if (station) bits.push(`near ${station.en.replace(/ Station$/, '')}`);
+  if (station) bits.push(`near ${stationName(station.en)}`);
   else if (!line && placeArea()) bits.push(`near ${placeArea().name}`);
   else if (line) bits.push($('maxLineKm').value ? `within ${$('maxLineKm').value} km of ${line}` : `along ${line}`);
   const mark = currentLandmark();
@@ -999,7 +1029,8 @@ function headline(h) {
   if (h.room.type) bits.push(h.room.type);
   if (h.room.areaSqm) bits.push(`${h.room.areaSqm} m²`);
   const where = h.location.districtEn || h.location.district;
-  return (bits.join(' · ') || 'Stay') + (where ? ` in ${where}` : '');
+  // A no-break space before each dot, so a wrapped title never starts a line with "·".
+  return (bits.join('\u00a0· ') || 'Stay') + (where ? ` in ${where}` : '');
 }
 
 /* ── search ───────────────────────────────────────────────────────── */
@@ -1042,6 +1073,8 @@ function searchParams() {
 }
 
 const bareStation = (en) => en.toLowerCase().replace(/\s+station$/, '').trim();
+/** A station's name without the " Station" every catalog name ends in; "Railway Station" stays whole. */
+const stationName = (en) => en.replace(/(?<!Railway) Station$/, '');
 
 /**
  * A station's name when that name means one place in this city, else its filter id.
@@ -1051,7 +1084,7 @@ const bareStation = (en) => en.toLowerCase().replace(/\s+station$/, '').trim();
 function stationParam(s) {
   const name = bareStation(s.en);
   const places = new Set([...stationByLabel.values()].filter((x) => bareStation(x.en) === name).map((x) => x.cn));
-  return places.size === 1 ? s.en.replace(/ Station$/, '') : s.value;
+  return places.size === 1 ? stationName(s.en) : s.value;
 }
 
 /** Set a select only to a value it offers; anything else leaves it as it was. */
@@ -1172,7 +1205,7 @@ async function onSubmit(event) {
 
   paging = {
     body, nextPageIndex: null, seen: new Set(), loading: false,
-    anchorEn: anchor ? anchor.en.replace(/ Station$/, '') : null,
+    anchorEn: anchor ? stationName(anchor.en) : null,
   };
 
   // The results are what they came for now. Folding a tall filters panel would leave
@@ -1519,57 +1552,66 @@ function card(h) {
   const el = document.createElement('article');
   el.className = 'card';
 
-  const landmarkKm = h.location.distanceToLandmarkKm;
-  const anchor = h.location.distanceToSearchAnchorM;
+  const fmt = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`);
+  // Minutes read better than metres up to a reasonable walk; beyond that, distance.
+  const walk = (km, min) => (min <= 25 ? `${min} min walk` : fmt(km));
 
-  const facts = [];
-  if (h.room.maxGuests) facts.push(`<span class="fact">${h.room.maxGuests} guests</span>`);
-  if (h.room.bedrooms) facts.push(`<span class="fact">${h.room.bedrooms} bedroom${h.room.bedrooms > 1 ? 's' : ''}</span>`);
-  if (landmarkKm != null && h.location.landmark) {
-    facts.push(`<span class="fact fair">${landmarkKm} km to ${esc(h.location.landmark)}</span>`);
+  // The score, on its scale, with Tujia's rating word in English ("Excellent"). This
+  // stands in for the guest quote the card used to show: that is always Chinese.
+  const meta = [];
+  if (h.rating) {
+    meta.push(`<span class="score">${h.rating}<span class="of">/5</span></span>${
+      h.ratingLabel ? ` ${esc(h.ratingLabel)}` : ''}`);
+    if (h.reviewCount) meta.push(`${h.reviewCount} review${h.reviewCount === 1 ? '' : 's'}`);
   }
-  // Distance to the anchor station is only meaningful when the search had one. Tujia
-  // names it in Chinese (万胜围地铁站), so use the English name the search was sent with.
-  const anchorName = paging.anchorEn || h.location.searchAnchor;
-  if (anchor != null && anchorName) {
-    facts.push(`<span class="fact">${(anchor / 1000).toFixed(1)} km to ${esc(anchorName)}</span>`);
-  }
+  if (h.room.maxGuests) meta.push(`${h.room.maxGuests} guests`);
+  if (h.room.bedrooms) meta.push(`${h.room.bedrooms} bedroom${h.room.bedrooms > 1 ? 's' : ''}`);
 
-  // Nearest metro, computed for every listing from its own coordinates.
+  // Location, one block: the nearest station, then how far the place is from what
+  // the visitor searched around and from the landmark.
   //
-  // When a whole-line filter is active we lead with the nearest station *on that line*.
-  // The globally nearest station is frequently on a different line (Line 11 is a loop
-  // that interchanges with nearly everything), which reads as a broken filter even
-  // though it is accurate. Show the corridor the user asked for first, and the truly
-  // nearest station underneath when it differs.
+  // When a whole-line filter is active the station is the nearest *on that line*.
+  // The globally nearest is often on another line (Line 11 is a loop that interchanges
+  // with nearly everything), which reads as a broken filter even though it is accurate,
+  // so it follows underneath when it differs.
   const m = h.location.nearestMetro;
   const onLine = h.location.nearestOnLine;
-  const fmt = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`);
+  const station = onLine
+    ? { name: onLine.station, lines: [onLine.line], km: onLine.distanceKm, min: onLine.walkMinutes }
+    : m && { name: m.station, lines: m.lines, km: m.distanceKm, min: m.walkMinutes };
 
-  let metroRow = '';
-  if (onLine) {
-    metroRow = `<div class="metro">
-        <span class="metro-lines"><span class="line">${esc(onLine.line)}</span></span>
-        <span class="metro-name">${esc(onLine.station)}</span>
-        <span class="metro-dist">${fmt(onLine.distanceKm)} · ${onLine.walkMinutes} min walk</span>
-      </div>`;
-    if (m && m.station !== onLine.station) {
-      metroRow += `<p class="metro-alt">Closest overall: ${esc(m.station)} (${esc(m.lines.join(', '))}) · ${fmt(m.distanceKm)}</p>`;
-    }
-  } else if (m) {
-    metroRow = `<div class="metro">
-        <span class="metro-lines">${m.lines.map((l) => `<span class="line">${esc(l)}</span>`).join('')}</span>
-        <span class="metro-name">${esc(m.station)}</span>
-        <span class="metro-dist">${fmt(m.distanceKm)} · ${m.walkMinutes} min walk</span>
-      </div>`;
+  const where = [];
+  if (station) where.push(`<strong>${esc(stationName(station.name))}</strong>, ${walk(station.km, station.min)}`);
+  // Tujia names the anchor in Chinese (万胜围地铁站), so use the English name the search
+  // was sent with, and nothing when there was none (a line search still gets a
+  // distance, to a point we cannot name). Skip it when it is the station already named.
+  const anchorM = h.location.distanceToSearchAnchorM;
+  const anchorName = paging.anchorEn;
+  if (anchorM != null && anchorName && !(station && bareStation(anchorName) === bareStation(station.name))) {
+    where.push(`${fmt(anchorM / 1000)} to ${esc(anchorName)}`);
+  }
+  if (h.location.distanceToLandmarkKm != null && h.location.landmark) {
+    where.push(`${fmt(h.location.distanceToLandmarkKm)} to ${esc(h.location.landmark)}`);
+  }
+  let whereBlock = where.length
+    ? `<div class="card-where">
+        ${station ? `<span class="metro-lines">${station.lines.map((l) => `<span class="line">${esc(l)}</span>`).join('')}</span>` : ''}
+        <span class="card-where-text">${where.join(' · ')}</span>
+      </div>`
+    : '';
+  if (onLine && m && m.station !== onLine.station) {
+    whereBlock += `<p class="metro-alt">Closest overall: ${esc(stationName(m.station))} (${esc(m.lines.join(', '))}) · ${fmt(m.distanceKm)}</p>`;
   }
 
-  const shown = h.amenities.slice(0, 5);
+  // Three amenities and at most one deal. Anything the vocabulary has not caught yet
+  // would show in Chinese, so it is left out here (the detail page lists everything).
+  const english = h.amenities.filter((a) => !/[\u3400-\u9fff]/.test(a));
+  const shown = english.slice(0, 3);
   const extra = h.amenities.length - shown.length;
   const chips = [
+    ...h.promotions.slice(0, 1).map((p) => `<span class="chip promo">${esc(p)}</span>`),
     ...shown.map((a) => `<span class="chip">${esc(a)}</span>`),
     ...(extra > 0 ? [`<span class="chip more">+${extra}</span>`] : []),
-    ...h.promotions.slice(0, 1).map((p) => `<span class="chip promo">${esc(p)}</span>`),
   ].join('');
 
   el.innerHTML = `
@@ -1588,25 +1630,14 @@ function card(h) {
     </div>
     <div class="card-body">
       <div class="card-head">
-        <div>
-          <h3 class="card-title">${esc(headline(h))}</h3>
-          <p class="card-orig" lang="zh-CN" title="${esc(h.nameOriginal)}">${esc(h.nameOriginal)}</p>
-        </div>
-        ${
-          h.rating
-            ? `<div class="rating">
-                 <span class="score">${h.rating}</span>
-                 <span class="count">${h.reviewCount} review${h.reviewCount === 1 ? '' : 's'}</span>
-               </div>`
-            : ''
-        }
+        <h3 class="card-title">${esc(headline(h))}</h3>
+        <p class="card-orig" lang="zh-CN" title="${esc(h.nameOriginal)}">${esc(h.nameOriginal)}</p>
       </div>
-      <div class="facts">${facts.join('')}</div>
-      ${metroRow}
-      ${h.reviewHighlight ? `<p class="quote">${esc(h.reviewHighlight)}</p>` : ''}
-      <div class="chips">${chips}</div>
+      <div class="price">${priceBlock(h.price)}</div>
+      ${meta.length ? `<p class="card-meta">${meta.join(' · ')}</p>` : ''}
+      ${whereBlock}
       <div class="card-foot">
-        <div class="price">${priceBlock(h.price)}</div>
+        <div class="chips">${chips}</div>
         <a class="book" href="${esc(detailHref(h))}" target="_blank" rel="noopener">Details ↗</a>
       </div>
     </div>`;

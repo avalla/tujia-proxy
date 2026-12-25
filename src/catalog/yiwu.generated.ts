@@ -15,41 +15,41 @@ export const CATALOG: Catalog = {
     {
       "cn": "金义东线",
       "en": "Jinyidong Line",
-      "label": "Jinyidong Line · Jinhuazhan ↔ Qintang",
+      "label": "Jinyidong Line · Jinhua Railway Station ↔ Qintang",
       "filterValue": "7_36155194",
       "stations": [
         {
           "value": "1_36155143",
           "cn": "金华站地铁站",
-          "en": "Jinhuazhan Station",
+          "en": "Jinhua Railway Station",
           "lng": 119.64263,
           "lat": 29.114042
         },
         {
           "value": "1_36155146",
           "cn": "双溪西路地铁站",
-          "en": "Shuangxixilu Station",
+          "en": "Shuangxi Xilu Station",
           "lng": 119.65023,
           "lat": 29.09433
         },
         {
           "value": "1_36155149",
           "cn": "八一南街地铁站",
-          "en": "Bayinanjie Station",
+          "en": "Bayi South Jie Station",
           "lng": 119.66132,
           "lat": 29.087849
         },
         {
           "value": "1_36155152",
           "cn": "万达广场地铁站",
-          "en": "Wandaguangchang Station",
+          "en": "Wanda Guangchang Station",
           "lng": 119.68225,
           "lat": 29.094269
         },
         {
           "value": "1_36155155",
           "cn": "大堰河街地铁站",
-          "en": "Dayanhejie Station",
+          "en": "Dayanhe Jie Station",
           "lng": 119.709465,
           "lat": 29.103107
         },
@@ -63,7 +63,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_36155161",
           "cn": "金华南站地铁站",
-          "en": "Jinhuananzhan Station",
+          "en": "Jinhua South Railway Station",
           "lng": 119.74356,
           "lat": 29.120382
         },
@@ -98,7 +98,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_36155176",
           "cn": "东华街地铁站",
-          "en": "Donghuajie Station",
+          "en": "Donghua Jie Station",
           "lng": 119.90072,
           "lat": 29.204895
         },
@@ -142,7 +142,7 @@ export const CATALOG: Catalog = {
     {
       "cn": "金义东线义东段",
       "en": "Jinyidong Line",
-      "label": "Jinyidong Line · Lingyun ↔ Yiwugaotiezhan",
+      "label": "Jinyidong Line · Lingyun ↔ Yiwu Railway Station",
       "filterValue": "7_36355117",
       "stations": [
         {
@@ -169,7 +169,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_36380395",
           "cn": "国际商贸城地铁站",
-          "en": "Guojishangmaocheng Station",
+          "en": "Guoji Shangmaocheng Station",
           "lng": 120.10866,
           "lat": 29.337826
         },
@@ -197,21 +197,21 @@ export const CATALOG: Catalog = {
         {
           "value": "1_36380407",
           "cn": "歌山路地铁站",
-          "en": "Geshanlu Station",
+          "en": "Geshan Lu Station",
           "lng": 120.22048,
           "lat": 29.287422
         },
         {
           "value": "1_36380410",
           "cn": "人民路地铁站",
-          "en": "Renminlu Station",
+          "en": "Renmin Lu Station",
           "lng": 120.245735,
           "lat": 29.283707
         },
         {
           "value": "1_36380413",
           "cn": "会展中心地铁站",
-          "en": "Huizhanzhongxin Station",
+          "en": "Huizhan Zhongxin Station",
           "lng": 120.26628,
           "lat": 29.277357
         },
@@ -232,7 +232,7 @@ export const CATALOG: Catalog = {
         {
           "value": "1_74396826",
           "cn": "义乌高铁站地铁站",
-          "en": "Yiwugaotiezhan Station",
+          "en": "Yiwu Railway Station",
           "lng": 120.050476,
           "lat": 29.383568
         }

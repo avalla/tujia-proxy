@@ -183,7 +183,7 @@ Built for a foreign visitor who knows where they need to be and not much else ab
 - **Filter by a whole metro line** ("everything along Line 8"), not just a single station —
   using Tujia's own line filter, so it paginates properly, **with a distance cap** on top
   because Tujia's "near" stretches to nearly 4 km. Branches are listed separately
-  (`Line 3 · Tiyuxilu ↔ Jichangbei`) because they really are different corridors
+  (`Line 3 · Tiyu Xilu ↔ Airport North`) because they really are different corridors
 - **Nearest metro station and line** on every listing, with walking distance and time —
   computed from the unit's own coordinates against that city's whole network, so it's the
   station you'd actually walk to, not the one you searched for

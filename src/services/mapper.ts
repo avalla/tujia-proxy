@@ -1,4 +1,4 @@
-import { HotelEn } from '../types';
+import { HotelEn, StayPriceEn } from '../types';
 import {
   translateDistrict,
   translateAmenity,
@@ -61,6 +61,34 @@ const summaryText = (summaries: UnitSummary[], textType: string): string =>
 
 const englishOrNull = (s: string): string | null => (s && !hasChinese(s) ? s : null);
 
+/** A plain number from Tujia, or null — masked figures ("1??") and blanks included. */
+const amount = (v: unknown): number | null => {
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  if (typeof v === 'string' && /^\d+(\.\d+)?$/.test(v.trim())) return Number(v);
+  return null;
+};
+
+/** The stay's total from `priceDetailVO`, or null when Tujia sent none (or masked it). */
+function stayPrice(detail: any): StayPriceEn | null {
+  const nights = amount(detail?.originalPriceVO?.stayNight);
+  const total = amount(detail?.discountPriceVO?.finalTotalPriceOriginal) ?? amount(detail?.discountPriceVO?.finalTotalPrice);
+  if (!nights || total == null) return null;
+  const original = amount(detail?.originalPriceVO?.totalPrice);
+  return {
+    nights,
+    totalCNY: total,
+    totalEUR: cnyToEur(total),
+    originalTotalCNY: original != null && original > total ? original : null,
+    originalTotalEUR: original != null && original > total ? cnyToEur(original) : null,
+    discounts: (Array.isArray(detail?.discountList) ? detail.discountList : []).flatMap((d: any) => {
+      const value = amount(d?.discountPrice);
+      if (!value) return [];
+      const name = translateAmenity(String(d?.title || ''));
+      return [{ name: hasChinese(name) || !name ? 'Other discount' : name, amountCNY: value, amountEUR: cnyToEur(value) }];
+    }),
+  };
+}
+
 /**
  * Map one element of `data.items` from `search/v2/searchhouse/bnb` to English.
  *
@@ -117,6 +145,7 @@ export function mapToEnglish(raw: any, ctx: MapContext = mapContext(DEFAULT_CITY
       toCNY: price.to,
       fromEUR: cnyToEurOrNull(price.from),
       toEUR: cnyToEurOrNull(price.to),
+      stay: stayPrice(raw.priceDetailVO),
     },
     currency: 'EUR',
 

@@ -63,7 +63,16 @@ async function load() {
 function render(d) {
   document.title = `${d.name} — Tujia EN`;
   const m = d.location.nearestMetro;
-  const stay = CHECK_IN && CHECK_OUT ? `${CHECK_IN} → ${CHECK_OUT}` : null;
+  // The dates, and what the whole stay comes to. The detail payload carries no total,
+  // so this one is nights × nightly and says so; the result card shows Tujia's own.
+  const nights = CHECK_IN && CHECK_OUT ? Math.round((new Date(CHECK_OUT) - new Date(CHECK_IN)) / 86400000) : 0;
+  const total = (() => {
+    if (nights < 2) return '';
+    const p = d.price;
+    if (p.masked && p.fromEUR != null) return ` · ≈ €${p.fromEUR * nights}–€${p.toEUR * nights} in all`;
+    return p.perNightEUR != null ? ` · ≈ €${(p.perNightEUR * nights).toLocaleString('en')} in all` : '';
+  })();
+  const stay = CHECK_IN && CHECK_OUT ? `${CHECK_IN} → ${CHECK_OUT}, ${nights} night${nights === 1 ? '' : 's'}${total}` : null;
 
   const parts = [];
 
@@ -165,7 +174,8 @@ function render(d) {
           : ''
       }
       ${
-        d.location.distanceToLandmarkKm != null && d.location.landmark
+        // Only when the search was measured from a landmark the visitor chose.
+        LANDMARK && d.location.distanceToLandmarkKm != null && d.location.landmark
           ? `<li class="fair">${d.location.distanceToLandmarkKm} km to the ${esc(d.location.landmark)}</li>`
           : ''
       }

@@ -673,6 +673,7 @@ const AMENITY_MAP: Record<string, string> = {
   '验真': 'Verified listing',
   // deals (优惠)
   '钻石会员价': 'Diamond member price',
+  '钻石会员': 'Diamond member discount',
   '房东直降': 'Host discount',
   '新房特惠': 'New listing deal',
   '早订优惠': 'Early-bird deal',

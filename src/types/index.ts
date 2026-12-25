@@ -136,6 +136,24 @@ export interface PriceEn {
   toCNY: number | null;
   fromEUR: number | null;
   toEUR: number | null;
+  /** The whole stay as Tujia prices it for the searched dates, or null when it sent no breakdown. */
+  stay: StayPriceEn | null;
+}
+
+/**
+ * Tujia's own total for the stay (`priceDetailVO` on each search item): the nightly
+ * figure is a rounded-up average, so nights × nightly is not quite what you pay.
+ */
+export interface StayPriceEn {
+  nights: number;
+  /** After discounts. Room charges only: a cleaning fee, when there is one, is extra. */
+  totalCNY: number;
+  totalEUR: number;
+  /** Before discounts, when Tujia reports it. */
+  originalTotalCNY: number | null;
+  originalTotalEUR: number | null;
+  /** Each discount applied to the stay, in English ("Multi-night discount", ¥1396). */
+  discounts: { name: string; amountCNY: number; amountEUR: number }[];
 }
 
 export interface HotelEn {

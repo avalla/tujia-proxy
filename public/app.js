@@ -8,11 +8,13 @@ let allStations = []; // flattened, for the nearest-station suggestions
 /** Datalist label ("Gaozeng · Line 3") → station. The label is what the input holds. */
 let stationByLabel = new Map();
 
-/** The landmark distances are currently measured from. Null for a city with none. */
-const currentLandmark = () =>
-  catalog?.city.landmarks.find((l) => l.key === $('landmark').value) ||
-  catalog?.city.landmarks[0] ||
-  null;
+/**
+ * The landmark distances are measured from, or null. Only one the visitor chose: the
+ * Canton Fair is nothing to someone in Guangzhou for the food, so nothing is measured
+ * from it unless they picked it in Filters, picked "Trade fairs" in the guide, or
+ * picked a radius or a line to it.
+ */
+const currentLandmark = () => catalog?.city.landmarks.find((l) => l.key === $('landmark').value) || null;
 
 /**
  * Pagination state. `body` is frozen at the moment of the search so "Load more"
@@ -235,13 +237,16 @@ function renderLandmarks() {
   const sel = $('landmark');
   const marks = catalog.city.landmarks || [];
   sel.textContent = '';
+  sel.append(new Option('Nothing in particular', ''));
   for (const l of marks) {
     const o = document.createElement('option');
     o.value = l.key;
     o.textContent = l.name;
     sel.appendChild(o);
   }
-  $('landmark-field').hidden = marks.length < 2;
+  $('landmark-field').hidden = marks.length === 0;
+  // A fair visitor wants the fair; the guide knows when that is who is asking.
+  if (guide.tag === 'fairs') sel.value = marks[0]?.key ?? '';
   syncLandmark();
 }
 
@@ -253,13 +258,15 @@ function syncLandmark() {
     // No anchor for this city: the radius filter has nothing to measure against.
     $('maxFair').value = '';
     $('maxFair').disabled = true;
-    $('maxFair-label').textContent = 'Max distance to landmark';
+    $('maxFair-label').textContent = catalog?.city.landmarks.length
+      ? 'Max distance (choose a place above)'
+      : 'Max distance to landmark';
     syncBestLocation();
     return;
   }
   $('maxFair').disabled = false;
   $('maxFair-label').textContent = `Max distance to ${mark.name}`;
-  $('landmark-badge-text').textContent = `${mark.name} reference`;
+  $('landmark-badge-text').textContent = `Distances from ${mark.name}`;
   $('landmark-badge').title = `Every listing shows its distance to ${mark.name} (${mark.nameCn})`;
   syncBestLocation();
 }
@@ -662,7 +669,7 @@ function startOver() {
   setSelect('sort', '1');
   $('bestLocation').value = '';
   clearFilters(); // station, line, radii and amenities
-  setSelect('landmark', catalog.city.landmarks[0]?.key);
+  $('landmark').value = '';
   syncLandmark();
 
   history.replaceState(null, '', location.pathname);
@@ -1063,7 +1070,7 @@ function searchParams() {
     if ($('maxLineKm').value) q.set('linekm', $('maxLineKm').value);
   }
   const mark = currentLandmark();
-  if (mark && mark.key !== catalog.city.landmarks[0]?.key) q.set('from', mark.key);
+  if (mark) q.set('from', mark.key);
   if ($('maxFair').value) q.set('within', $('maxFair').value);
 
   const ticked = [...document.querySelectorAll('#amenity-groups input:checked')].map((c) => c.value);
@@ -1121,7 +1128,9 @@ function applySearchParams(q) {
   if (price) [$('priceMin').value, $('priceMax').value] = [price[1], price[2]];
   updatePriceHint();
 
-  setSelect('landmark', q.get('from'));
+  // Links from before 2026-12-25 left the first landmark implicit; a radius or a line
+  // pick in one still means it.
+  setSelect('landmark', q.get('from') || (q.get('within') || q.get('line') ? catalog.city.landmarks[0]?.key : ''));
   syncLandmark();
   setSelect('maxFair', q.get('within'));
 
@@ -1548,6 +1557,39 @@ function priceBlock(p) {
     <span class="cny">¥${p.perNightCNY} CNY</span>`;
 }
 
+const money = (n) => Math.round(n).toLocaleString('en');
+
+/**
+ * The whole stay, under the nightly price. Tujia sends its own total for the searched
+ * dates (after discounts), which beats nights × nightly: the nightly figure is a
+ * rounded-up average. Without one, an estimate, said to be one. One night needs no line.
+ */
+function stayTotal(p) {
+  const nights = paging.body ? nightsBetween(paging.body.checkIn, paging.body.checkOut) : 0;
+  const s = p.stay;
+  const cleaning = p.cleaningFeeCNY > 0 ? ` + €${money(p.cleaningFeeCNY * CNY_TO_EUR)} cleaning` : '';
+  if (s && s.nights > 1) {
+    const saved = s.originalTotalEUR ? s.originalTotalEUR - s.totalEUR : 0;
+    const breakdown = [
+      `¥${money(s.totalCNY)} for ${s.nights} nights, Tujia's own total for these dates`,
+      ...(s.originalTotalCNY ? [`before discounts ¥${money(s.originalTotalCNY)}`] : []),
+      ...s.discounts.map((d) => `${d.name} −¥${money(d.amountCNY)}`),
+      ...(cleaning ? [`cleaning fee ¥${money(p.cleaningFeeCNY)}, charged on top`] : []),
+    ].join('\n');
+    return `<p class="stay-total" title="${esc(breakdown)}">
+        <strong>€${money(s.totalEUR)}</strong> for ${s.nights} nights${cleaning}
+        ${saved > 0 ? `<span class="saved">saves €${money(saved)}</span>` : ''}
+      </p>`;
+  }
+  if (nights < 2) return '';
+  if (p.masked && p.fromEUR != null) {
+    return `<p class="stay-total">≈ €${money(p.fromEUR * nights)}–€${money(p.toEUR * nights)} for ${nights} nights${cleaning}</p>`;
+  }
+  if (p.perNightEUR == null) return '';
+  return `<p class="stay-total" title="Estimated: ${nights} × the nightly price. Tujia sent no total for this one.">
+      ≈ €${money(p.perNightEUR * nights)} for ${nights} nights${cleaning}</p>`;
+}
+
 function card(h) {
   const el = document.createElement('article');
   el.className = 'card';
@@ -1590,7 +1632,9 @@ function card(h) {
   if (anchorM != null && anchorName && !(station && bareStation(anchorName) === bareStation(station.name))) {
     where.push(`${fmt(anchorM / 1000)} to ${esc(anchorName)}`);
   }
-  if (h.location.distanceToLandmarkKm != null && h.location.landmark) {
+  // The server measures from the city's first landmark when none was named; show it only
+  // when the visitor chose one (see currentLandmark).
+  if (paging.body?.landmarkKey && h.location.distanceToLandmarkKm != null && h.location.landmark) {
     where.push(`${fmt(h.location.distanceToLandmarkKm)} to ${esc(h.location.landmark)}`);
   }
   let whereBlock = where.length
@@ -1634,6 +1678,7 @@ function card(h) {
         <p class="card-orig" lang="zh-CN" title="${esc(h.nameOriginal)}">${esc(h.nameOriginal)}</p>
       </div>
       <div class="price">${priceBlock(h.price)}</div>
+      ${stayTotal(h.price)}
       ${meta.length ? `<p class="card-meta">${meta.join(' · ')}</p>` : ''}
       ${whereBlock}
       <div class="card-foot">

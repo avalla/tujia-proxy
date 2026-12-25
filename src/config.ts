@@ -19,5 +19,13 @@ export const CONFIG = {
    * environment with no browser. A logged-in session is never overwritten either way.
    */
   SESSION_REFRESH_MINUTES: parseInt(process.env.TUJIA_SESSION_REFRESH_MINUTES || '30', 10),
+  /**
+   * Hours between session checks (one minimal search each); `0` disables them.
+   * Off by default so `bun run dev` does not search on every restart. See
+   * services/sessionWatch.ts.
+   */
+  SESSION_CHECK_HOURS: parseFloat(process.env.TUJIA_SESSION_CHECK_HOURS || '0'),
+  /** Where a dead-session alert is POSTed as plain text, e.g. an ntfy.sh topic URL. */
+  ALERT_URL: process.env.TUJIA_ALERT_URL || '',
   CNY_TO_EUR: 0.13,
 };

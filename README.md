@@ -96,6 +96,19 @@ scp cookies.server.txt <server>:<project>/cookies.txt
 
 The script skips its test search in this mode, since from your machine the session would fail.
 
+**Logged-in sessions die early and cannot be renewed unattended.** The cookie says 30 days; in
+December 2026 a server-only session lasted 14–47 hours. So the server can check for itself and
+tell you:
+
+```bash
+TUJIA_SESSION_CHECK_HOURS=3                      # one minimal search every 3 h (0 = off, the default)
+TUJIA_ALERT_URL=https://ntfy.sh/<secret-topic>   # plain-text POST the first time the session is refused
+```
+
+`GET /api` then reports `sessionCheck` (`ok`, `expired`, `error`, …) with the time of the last
+check. One alert per expiry; network errors do not alert. The check also keeps the session from
+idling, which is the other suspected cause of the early deaths.
+
 ### What a login buys
 
 Member pricing (up to ~15% off) and real figures. On an anonymous session prices come back

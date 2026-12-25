@@ -10,6 +10,7 @@ import searchRouter from './routes/search';
 import detailRouter from './routes/detail';
 import filtersRouter from './routes/filters';
 import { startSessionRefresh } from './services/sessionMinter';
+import { startSessionWatch } from './services/sessionWatch';
 
 export function createServer() {
   const app = express();
@@ -70,6 +71,14 @@ export function startServer() {
       startSessionRefresh(minutes * 60_000);
     } else {
       console.log('[session] auto-refresh disabled');
+    }
+
+    const hours = CONFIG.SESSION_CHECK_HOURS;
+    if (hours > 0) {
+      console.log(
+        `[session-check] every ${hours} h, alerts ${CONFIG.ALERT_URL ? 'on' : 'off (no TUJIA_ALERT_URL)'}`
+      );
+      startSessionWatch(hours * 3_600_000);
     }
   });
 }

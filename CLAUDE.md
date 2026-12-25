@@ -329,6 +329,8 @@ Sessions expire after a few hours, so `startServer()` calls `startSessionRefresh
 
 Note the failure mode this does *not* fix: `55004` mid-search is usually "you asked too fast", not an expired session — re-minting will not help there. See the table below.
 
+**Logged-in sessions get a check, not a refresh.** Nothing can renew one unattended, and they die well before the token's 30 days (one server-only session lasted 14–47 h in December 2026). `startSessionWatch()` in `services/sessionWatch.ts` makes one minimal search every `TUJIA_SESSION_CHECK_HOURS` (default `0`, off, so `bun run dev` does not search on every save) and, the first time Tujia answers `55004`/`55999`, POSTs a plain-text alert to `TUJIA_ALERT_URL` (an ntfy.sh topic URL works as is). One alert per expiry, reset only by a successful check; network errors and other errcodes set `error` and never alert. `GET /api` exposes the state as `sessionCheck`. The check doubles as a keepalive: if sessions now live for days, idling was what killed them.
+
 ### What an anonymous session will and will not do
 
 Three limits, all measured, all of which the page walk had to be reshaped around:

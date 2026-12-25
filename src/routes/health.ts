@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { hasCookies, isAnonymous } from '../services/cookieJar';
 import { CONFIG } from '../config';
+import { sessionStatus } from '../services/sessionWatch';
 import { CITIES, hasCatalog } from '../catalog';
 
 const router = Router();
@@ -12,6 +13,8 @@ router.get('/', (_req, res) => {
     service: 'Tujia Proxy EN',
     version: '1.0.0',
     session: session ? (anon ? 'anonymous' : 'logged in') : 'MISSING',
+    // Last live check (TUJIA_SESSION_CHECK_HOURS): whether Tujia still accepts the session.
+    ...(CONFIG.SESSION_CHECK_HOURS > 0 ? { sessionCheck: sessionStatus() } : {}),
     ...(session
       ? anon
         ? { note: 'Anonymous session: prices come back masked, so listings show a range.' }

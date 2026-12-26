@@ -163,6 +163,7 @@ function render(d) {
   }
 
   // ── location ───────────────────────────────────────────────────────────
+  const maps = mapLinks(d.location.lng, d.location.lat, d.name);
   parts.push(`<section class="card-block">
     <h2>Location</h2>
     <p class="addr" lang="zh-CN">${esc(d.location.address)}</p>
@@ -180,6 +181,13 @@ function render(d) {
           : ''
       }
     </ul>
+    ${
+      maps
+        ? `<p class="map-links">Open on a map:
+             ${[maps.amap, maps.baidu].filter(Boolean)
+               .map((l) => `<a href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">${l.name} ↗</a>`).join('')}</p>`
+        : ''
+    }
     ${
       d.location.mapImageUrl
         ? `<img class="map" src="${esc(d.location.mapImageUrl)}" alt="Map of the area" loading="lazy" referrerpolicy="no-referrer">`

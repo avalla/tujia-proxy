@@ -555,6 +555,8 @@ body[data-stage="choose"] .city-intro { padding-top: 32px; }
   background: var(--metro); color: var(--metro-ink); white-space: nowrap;
 }
 .metro-alt { margin: -5px 0 0; font-size: 12px; color: var(--ink-3); }
+.map-link { color: var(--accent); font-weight: 550; white-space: nowrap; text-decoration: none; }
+.map-link:hover { text-decoration: underline; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .chip {

@@ -1663,6 +1663,9 @@ function card(h) {
   if (paging.body?.landmarkKey && h.location.distanceToLandmarkKm != null && h.location.landmark) {
     where.push(`${fmt(h.location.distanceToLandmarkKm)} to ${esc(h.location.landmark)}`);
   }
+  // The place itself on a map: AMap on a phone, Baidu Maps on a desktop (see mapLinks).
+  const maps = mapLinks(h.location.lng, h.location.lat, headline(h));
+  if (maps) where.push(`<a class="map-link" href="${esc(maps.best.href)}" target="_blank" rel="noopener noreferrer" title="Open this place in ${maps.best.name}">Map ↗</a>`);
   let whereBlock = where.length
     ? `<div class="card-where">
         ${station ? `<span class="metro-lines">${station.lines.map((l) => `<span class="line">${esc(l)}</span>`).join('')}</span>` : ''}

@@ -93,6 +93,9 @@
   font-size: 10.5px; font-weight: 650; padding: 1px 7px; border-radius: 999px;
   background: var(--metro); color: var(--metro-ink); white-space: nowrap;
 }
+.map-links { margin: 10px 0 0; font-size: 13px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.map-links a { color: var(--accent); font-weight: 550; text-decoration: none; }
+.map-links a:hover { text-decoration: underline; }
 .map {
   margin-top: 12px; width: 100%; max-width: 560px;
   border-radius: 8px; border: 1px solid var(--line); display: block;

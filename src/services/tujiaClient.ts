@@ -209,15 +209,20 @@ export class TujiaClient {
       );
     }
 
-    // 5. Price range (type 7, conditionType 101).
+    // 5. Price range (type 7, conditionType 101), only when one was asked for. No
+    //    condition at all is "any price" (verified 2026-12-26: 22,567 Guangzhou matches
+    //    against 16,083 under ¥300). A minimum alone gets a cap no stay reaches.
     const priceMin = params.priceMin || 0;
-    const priceMax = params.priceMax || 300;
-    conditions.push(
-      base(`${priceMin}-${priceMax}`, 7, `${priceMin},${priceMax}`, 1, {
-        conditionType: 101,
-        selected: true,
-      })
-    );
+    const priceMax = params.priceMax || 0;
+    if (priceMin > 0 || priceMax > 0) {
+      const max = priceMax || 100000;
+      conditions.push(
+        base(`${priceMin}-${max}`, 7, `${priceMin},${max}`, 1, {
+          conditionType: 101,
+          selected: true,
+        })
+      );
+    }
 
     // 6. City (type 1) — implicit context, not marked selected. The cityId in `value`
     //    is what actually selects the city; the label/coordinates/pinyin come from the

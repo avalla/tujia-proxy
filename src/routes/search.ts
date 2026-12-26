@@ -38,8 +38,9 @@ router.post('/', async (req: Request, res: Response) => {
     checkOut: req.body.checkOut || defaultStay().checkOut,
     pageIndex: req.body.pageIndex ?? 0,
     pageSize: req.body.pageSize ?? 10,
+    // Yuan a night; leave priceMax out (or 0) for no cap.
     priceMin: req.body.priceMin || 0,
-    priceMax: req.body.priceMax || 300,
+    priceMax: req.body.priceMax || 0,
     district: req.body.district,
     roomCount: req.body.roomCount || 1,
     guestCount: req.body.guestCount || 2,

@@ -347,7 +347,9 @@ and the reverse-engineering notes.
 - **Filter ids are per city.** They overlap heavily but are not identical — Shenzhen carries a
   sea-view filter Guangzhou does not, Beijing a 四合院 courtyard-house type. Always read them
   from `/api/v1/filters?city=…` for the city you are about to search.
-- The defaults are a week from today and a ¥300-a-night cap. The cap is Guangzhou-shaped and
-  does not change when you switch city; Shanghai and Beijing usually want more.
+- The defaults are a week from today and no price cap. The form takes prices in euros and
+  sends yuan; the API takes yuan (`priceMin` / `priceMax`, a night), and without `priceMax`
+  it sends Tujia no price condition at all. In Guangzhou, the only city with published fair
+  dates so far, the guide's last step also offers the Canton Fair phases as optional dates.
 - The Playwright scraper accepts `--city` but its output has no nearest-station or landmark
   distance — the HTTP proxy is the multi-city path.

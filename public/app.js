@@ -94,11 +94,9 @@ async function boot() {
  * picks the default city) and again on every city change.
  */
 async function loadCatalog(cityId) {
-  $('catalog-note').textContent = 'Loading catalog…';
   try {
     catalog = await fetchJson('/api/v1/filters' + (cityId ? `?city=${encodeURIComponent(cityId)}` : ''));
   } catch (err) {
-    $('catalog-note').textContent = 'Could not load filter catalog: ' + err.message;
     showStatus('Could not load this city', err.message, true);
     return;
   }
@@ -117,12 +115,6 @@ async function loadCatalog(cityId) {
   renderGuide();
   syncLocationHint();
   syncClearButton();
-
-  const when = new Date(catalog.generatedAt);
-  const filterCount = catalog.amenityGroups.reduce((n, g) => n + g.items.length, 0);
-  $('catalog-note').textContent = allStations.length
-    ? `${allStations.length} stations · ${filterCount} filters · catalog from ${when.toLocaleDateString('en-GB')}`
-    : `${filterCount} filters · no metro in ${catalog.city.name} · catalog from ${when.toLocaleDateString('en-GB')}`;
 }
 
 /* ── form population ──────────────────────────────────────────────── */
@@ -505,7 +497,7 @@ function renderGuide() {
   $('landmark-badge').hidden = !cityChosen || !currentLandmark();
   const body = { trip: guideTrip, city: guideCity, area: guideArea, when: guideWhen }[guide.step]();
   el.innerHTML = guideSteps() + body;
-  el.hidden = Boolean(paging.body);
+  el.hidden = Boolean(paging.body) || !$('filters').hidden;
   syncIntroAreas();
 }
 
@@ -564,7 +556,7 @@ function guideArea() {
       ${c.summary ? `<p class="intro-summary">${esc(c.summary)}</p>` : ''}
       <dl class="intro-facts">
         <div><dt>Metro</dt><dd>${metro}</dd></div>
-        ${marks ? `<div><dt>Distances from</dt><dd><ul>${marks}</ul></dd></div>` : ''}
+        ${marks ? `<div><dt>Landmarks</dt><dd><ul>${marks}</ul></dd></div>` : ''}
       </dl>
     </div>
     <div class="intro-areas">
@@ -575,16 +567,37 @@ function guideArea() {
   </div>`;
 }
 
-/** Last step: the dates are already in the form, so confirm them and search. */
+/** A fair's stay: arrive the day before it opens, leave the day after it closes. */
+const fairStay = (f) => [addDays(f.start, -1), addDays(f.end, 1)];
+/** Fairs still to come, as long as arriving the day before is not already past. */
+const upcomingFairs = () =>
+  (catalog.city.fairDates || []).filter((f) => fairStay(f)[0] >= isoDay(new Date()));
+
+/**
+ * Last step: the dates are already in the form, so confirm them and search. A city with
+ * published fair dates offers them too, as a choice and never the default.
+ */
 function guideWhen() {
   const area = areaOf($('bestLocation').value);
   const where = area ? `in ${esc(area.name)}, ${esc(catalog.city.name)}` : `anywhere in ${esc(catalog.city.name)}`;
+  const day = (iso) => localDate(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const fairs = upcomingFairs().map((f) => {
+    const [a, b] = fairStay(f);
+    const on = $('checkIn').value === a && $('checkOut').value === b;
+    return pickRow(`data-fair="${esc(f.start)}" aria-pressed="${on}"`, esc(f.name),
+      `${day(f.start)} – ${day(f.end)} · ${esc(f.hint)}`);
+  });
   return `<div class="guide-head"><h2 tabindex="-1">When are you going?</h2>
       <p>Staying ${where}. ${esc($('nights').textContent)}. Change the dates above if you need to, then search.</p></div>
     <div class="guide-actions">
-      <button type="button" class="search-btn" data-action="search">Search stays</button>
+      <button type="button" class="search-btn" data-action="search">Search</button>
       <button type="button" class="clear-btn" data-action="dates">Change dates</button>
-    </div>`;
+    </div>
+    ${fairs.length ? `<div class="guide-fairs">
+      <h3>Going to a fair?</h3>
+      <ul class="pick-list">${fairs.join('')}</ul>
+      <p class="hint">Optional. Sets the dates from the day before it opens to the day after it closes, and measures distances from the venue.</p>
+    </div>` : ''}`;
 }
 
 async function onGuideClick(e) {
@@ -617,6 +630,20 @@ async function onGuideClick(e) {
         ? `Best location set to ${area.name}.`
         : `Best location set to anywhere in ${catalog.city.name}.`
     );
+    return;
+  }
+  if (t.dataset.fair) {
+    const f = upcomingFairs().find((x) => x.start === t.dataset.fair);
+    if (!f) return;
+    [$('checkIn').value, $('checkOut').value] = fairStay(f);
+    document.querySelector('input[name="stay"][value=""]').checked = true;
+    syncDateLimits();
+    updateNights();
+    setSelect('landmark', f.landmark);
+    syncLandmark();
+    renderGuide();
+    $('city-intro').querySelector('[data-action="search"]').focus();
+    announce(`Dates set for ${f.name}: ${$('nights').textContent}.`);
     return;
   }
   if (t.dataset.action === 'search') return $('search-form').requestSubmit();
@@ -670,8 +697,8 @@ function startOver() {
   setDefaultDates();
   $('guestCount').value = '2';
   $('bedrooms').value = '0';
-  $('priceMin').value = '0';
-  $('priceMax').value = '300';
+  $('priceMin').value = '';
+  $('priceMax').value = '';
   updatePriceHint();
   setSelect('sort', '1');
   $('bestLocation').value = '';
@@ -952,10 +979,25 @@ function describeActiveFilters() {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** The refinements panel folds inline under the trip row; no modal. */
+/**
+ * The refinements panel folds inline under the trip row; no modal. While it is open the
+ * guide steps aside, so the panel does not push it down and leave it showing a second
+ * Search button underneath.
+ */
 function setFiltersOpen(open) {
   $('filters').hidden = !open;
   $('filters-toggle').setAttribute('aria-expanded', String(open));
+  $('panel').classList.toggle('filters-open', open);
+  $('city-intro').hidden = open || Boolean(paging.body);
+}
+
+/** Where the search is centred, in a few words, or null for the whole city. */
+function locationSummary() {
+  const station = selectedStation();
+  if (station) return `near ${stationName(station.en)}`;
+  const line = $('metroLine').value && $('metroLine').selectedOptions[0]?.textContent.split(' · ')[0];
+  if (line) return `along ${line}`;
+  return placeArea() ? placeArea().name : null;
 }
 
 /**
@@ -987,10 +1029,14 @@ function setPanelCollapsed(collapsed) {
   if (collapsed) {
     const fmt = (v) => localDate(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     const n = activeFilterCount();
+    // The header badge does not fit a phone, so the landmark is named here instead.
+    const mark = currentLandmark();
     $('panel-summary-text').textContent = [
-      catalog?.city.name,
+      [catalog?.city.name, locationSummary()].filter(Boolean).join(', '),
       `${fmt($('checkIn').value)} – ${fmt($('checkOut').value)}`,
       $('guestCount').selectedOptions[0]?.textContent,
+      priceSummary(),
+      mark ? `distances from ${mark.name}` : '',
       n ? `${n} filter${n === 1 ? '' : 's'}` : '',
     ].filter(Boolean).join(' · ');
   }
@@ -1013,19 +1059,31 @@ function updateNights() {
 }
 
 /**
- * The price is entered in yuan, because that is what Tujia filters on, and converted
- * live at the same fixed rate the cards use, so the two always agree.
+ * The price is entered in euros, like every price on the page, and sent in yuan, which
+ * is what Tujia filters on, at the same fixed rate the cards use. An empty max is no cap.
  */
+const eurPrice = (id) => Math.max(0, Math.round(Number($(id).value) || 0));
+const toYuan = (eur) => Math.round(eur / CNY_TO_EUR);
+
 function updatePriceHint() {
-  const min = Number($('priceMin').value) || 0;
-  const max = Number($('priceMax').value) || 0;
-  const eur = (cny) => `€${Math.round(cny * CNY_TO_EUR)}`;
+  const min = eurPrice('priceMin');
+  const max = eurPrice('priceMax');
   const inverted = max > 0 && min > max;
   $('priceMax').setCustomValidity(inverted ? 'Max must be at least the min.' : '');
   $('price-hint').textContent = inverted
     ? 'Max must be at least the min.'
-    : `≈ ${eur(min)} – ${eur(max)} a night`;
+    : max ? `≈ ¥${toYuan(min)} – ¥${toYuan(max)} a night on Tujia`
+    : min ? `From ≈ ¥${toYuan(min)} a night, no maximum`
+    : 'Any price';
   $('price-hint').classList.toggle('error', inverted);
+}
+
+/** "€20–60", "up to €60", "from €20", or null for any price. */
+function priceSummary() {
+  const min = eurPrice('priceMin'), max = eurPrice('priceMax');
+  if (min && max) return `€${min}–${max}`;
+  if (max) return `up to €${max}`;
+  return min ? `from €${min}` : null;
 }
 
 const esc = (s) =>
@@ -1064,9 +1122,8 @@ function searchParams() {
   q.set('out', $('checkOut').value);
   if ($('guestCount').value !== '2') q.set('guests', $('guestCount').value);
   if (Number($('bedrooms').value)) q.set('beds', $('bedrooms').value);
-  const min = Number($('priceMin').value) || 0;
-  const max = Number($('priceMax').value) || 300;
-  if (min !== 0 || max !== 300) q.set('price', `${min}-${max}`);
+  const min = eurPrice('priceMin'), max = eurPrice('priceMax');
+  if (min || max) q.set('eur', `${min || ''}-${max || ''}`);
   if ($('sort').value !== '1') q.set('sort', $('sort').value);
 
   const station = selectedStation();
@@ -1131,8 +1188,14 @@ function applySearchParams(q) {
   setSelect('guestCount', q.get('guests'));
   setSelect('bedrooms', q.get('beds'));
   setSelect('sort', q.get('sort'));
-  const price = /^(\d+)-(\d+)$/.exec(q.get('price') || '');
-  if (price) [$('priceMin').value, $('priceMax').value] = [price[1], price[2]];
+  // Euros since 2026-12-26 (`eur=20-60`, either end optional); older links carry yuan.
+  const eur = /^(\d*)-(\d*)$/.exec(q.get('eur') || '');
+  const yuan = /^(\d+)-(\d+)$/.exec(q.get('price') || '');
+  if (eur) [$('priceMin').value, $('priceMax').value] = [eur[1], eur[2]];
+  else if (yuan) {
+    const e = (cny) => (Number(cny) ? String(Math.round(cny * CNY_TO_EUR)) : '');
+    [$('priceMin').value, $('priceMax').value] = [e(yuan[1]), e(yuan[2])];
+  }
   updatePriceHint();
 
   // Links from before 2026-12-25 left the first landmark implicit; a radius or a line
@@ -1198,8 +1261,8 @@ async function onSubmit(event) {
     checkOut: $('checkOut').value,
     guestCount: Number($('guestCount').value),
     bedrooms: Number($('bedrooms').value) || undefined,
-    priceMin: Number($('priceMin').value) || 0,
-    priceMax: Number($('priceMax').value) || 300,
+    priceMin: toYuan(eurPrice('priceMin')),
+    priceMax: toYuan(eurPrice('priceMax')) || undefined, // none: any price
     sort: $('sort').value,
     amenities: [...document.querySelectorAll('#amenity-groups input:checked')].map((c) => c.value),
   };

@@ -65,6 +65,7 @@ router.get('/', (req, res) => {
       // (the "stations near the fair" shortcut) without a second round trip.
       landmarks: city.landmarks,
       areas: resolveAreas(city),
+      fairDates: city.fairDates ?? [],
     },
     // Only cities we actually shipped a catalog for are offered — a registry entry
     // whose generator run has not happened yet would render an empty form.

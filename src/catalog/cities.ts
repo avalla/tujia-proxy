@@ -98,6 +98,24 @@ export interface City {
   /** Where to stay, best all-round pick first. */
   areas: Area[];
   extraStations?: ExtraStation[];
+  /**
+   * Announced fair dates, offered as optional date shortcuts in the guide (never as the
+   * default: most visitors are not going to a fair). Past ones drop out on their own.
+   * Add a session only once its dates are published.
+   */
+  fairDates?: FairDates[];
+}
+
+export interface FairDates {
+  /** Short and English: "Canton Fair · Phase 2". */
+  name: string;
+  /** What is on, a few words. */
+  hint: string;
+  /** First and last day of the fair, YYYY-MM-DD. */
+  start: string;
+  end: string;
+  /** The landmark it is held at, so the shortcut also measures distances from it. */
+  landmark: string;
 }
 
 export const CITIES: City[] = [
@@ -122,6 +140,13 @@ export const CITIES: City[] = [
         lng: 113.36747,
         lat: 23.106647,
       },
+    ],
+    // 141st session, spring 2027, as published in November 2026. The autumn 2027 dates
+    // are not out yet.
+    fairDates: [
+      { name: 'Canton Fair · Phase 1', hint: 'electronics, machinery, vehicles', start: '2027-04-15', end: '2027-04-19', landmark: 'canton-fair' },
+      { name: 'Canton Fair · Phase 2', hint: 'home goods, gifts, building materials', start: '2027-04-23', end: '2027-04-27', landmark: 'canton-fair' },
+      { name: 'Canton Fair · Phase 3', hint: 'textiles, fashion, toys, food', start: '2027-05-01', end: '2027-05-05', landmark: 'canton-fair' },
     ],
     areas: [
       {

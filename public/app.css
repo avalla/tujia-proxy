@@ -187,11 +187,14 @@ body {
   box-shadow: var(--shadow);
 }
 .filters[hidden] { display: none; }
+/* Pinned to the bottom of the screen while the panel scrolls past, so its Search is
+   always in reach however long the amenity list grows. */
 .filters-foot {
-  grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 16px;
   margin: 4px -20px 0; padding: 12px 20px; border-top: 1px solid var(--line);
+  position: sticky; bottom: 0; z-index: 2;
+  background: var(--surface); border-radius: 0 0 14px 14px;
 }
-.filters-foot .catalog-note { margin: 0; }
 .apply-btn {
   flex: none; height: 40px; padding: 0 22px;
   font: inherit; font-size: 14px; font-weight: 600;
@@ -238,10 +241,9 @@ body {
   background-color: var(--surface-2); color: var(--ink-3); cursor: not-allowed;
 }
 
-.hint, .catalog-note {
+.hint {
   margin: 0 0 10px; font-size: 12px; line-height: 1.45; color: var(--ink-3);
 }
-.catalog-note { margin: 4px 0 12px; }
 
 /* ── stay length: a segmented control built from radios ──────────── */
 .stay-length { margin: 0 0 10px; padding: 0; border: 0; min-width: 0; }
@@ -292,8 +294,9 @@ body {
 .amenities summary::-webkit-details-marker { display: none; }
 .amenities summary::after { content: "+"; color: var(--ink-3); font-size: 15px; }
 .amenities details[open] summary::after { content: "−"; }
+/* Neutral, like the Filters count: a ticked box is a choice, not a warning. */
 .amenities summary .count {
-  background: var(--accent); color: var(--accent-ink);
+  background: var(--ink); color: var(--surface);
   border-radius: 999px; padding: 0 6px; font-size: 10.5px; margin-left: auto; margin-right: 8px;
 }
 .amenities .items { padding: 2px 10px 9px; display: flex; flex-direction: column; gap: 3px; }
@@ -404,6 +407,9 @@ body[data-stage="choose"] .city-intro { padding-top: 32px; }
 .intro-facts ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .intro-facts [lang] { color: var(--ink-3); }
 .intro-areas h3 { margin: 6px 0 10px; font-size: 14px; font-weight: 650; }
+.guide-fairs { margin-top: 32px; max-width: 560px; }
+.guide-fairs h3 { margin: 0 0 10px; font-size: 14px; font-weight: 650; }
+.guide-fairs .hint { margin-top: 8px; }
 
 /* One list pattern for every choice in the guide: trips, cities, neighbourhoods. */
 .pick-list {
@@ -580,7 +586,7 @@ body[data-stage="choose"] .city-intro { padding-top: 32px; }
 .stay-total .saved { margin-left: 4px; color: var(--good); font-weight: 550; }
 
 .book {
-  flex: none; display: inline-flex; align-items: center; min-height: 40px;
+  flex: none; display: inline-flex; align-items: center; min-height: 44px;
   font-size: 13px; font-weight: 600; text-decoration: none;
   color: var(--ink); background: var(--surface-2);
   border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 14px;
@@ -593,7 +599,7 @@ body[data-stage="choose"] .city-intro { padding-top: 32px; }
   font: inherit; font-size: 13.5px; font-weight: 600;
   color: var(--ink); background: var(--surface);
   border: 1px solid var(--line-strong); border-radius: 8px;
-  padding: 9px 26px; cursor: pointer;
+  min-height: 44px; padding: 9px 26px; cursor: pointer;
 }
 .load-more:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 .load-more:disabled { opacity: .6; cursor: progress; }
@@ -606,6 +612,7 @@ body[data-stage="choose"] .city-intro { padding-top: 32px; }
 /* ── footer ──────────────────────────────────────────────────────── */
 .foot { padding: 22px 24px 34px; font-size: 12px; color: var(--ink-3); }
 .foot a { color: var(--ink-2); }
+.foot p { text-wrap: pretty; }
 
 /* ── skeletons ───────────────────────────────────────────────────── */
 .skeleton { pointer-events: none; }
@@ -667,6 +674,9 @@ body[data-stage="choose"] .city-intro { padding-top: 32px; }
   }
   .search:not(.collapsed) .panel-summary { display: none; }
   .search.collapsed form { display: none; }
+  /* With Filters open, the panel's own pinned Search is the one; two red buttons a
+     screen apart read as two different actions. */
+  .search.filters-open .trip > .trip-search { display: none; }
   .panel-summary-action { flex: none; font-weight: 600; color: var(--accent); }
 
   .topbar-inner { padding-top: 10px; padding-bottom: 10px; }

@@ -77,11 +77,11 @@
           <select id="bedrooms"></select>
         </label>
         <div class="field trip-price" role="group" aria-labelledby="price-label">
-          <span id="price-label">Price a night, ¥</span>
+          <span id="price-label">Price a night, €</span>
           <div class="price-range">
-            <input type="number" id="priceMin" value="0" min="0" step="10" inputmode="numeric" aria-label="Minimum price a night, yuan">
+            <input type="number" id="priceMin" min="0" step="5" inputmode="numeric" placeholder="0" aria-label="Minimum price a night, euros">
             <span aria-hidden="true">–</span>
-            <input type="number" id="priceMax" value="300" min="0" step="10" inputmode="numeric" aria-label="Maximum price a night, yuan">
+            <input type="number" id="priceMax" min="0" step="5" inputmode="numeric" placeholder="No max" aria-label="Maximum price a night, euros">
           </div>
         </div>
         <p class="hint trip-price-hint" id="price-hint" aria-live="polite"></p>
@@ -124,7 +124,7 @@
         <label class="field" id="lineDistance-field" hidden>
           <span>Max distance from that line</span>
           <select id="maxLineKm">
-            <option value="">Anywhere Tujia calls "near"</option>
+            <option value="">Any distance (usually within 4 km)</option>
             <option value="0.5">Within 500 m</option>
             <option value="1">Within 1 km</option>
             <option value="1.5">Within 1.5 km</option>
@@ -157,8 +157,7 @@
       </section>
 
       <div class="filters-foot">
-        <p class="catalog-note" id="catalog-note"></p>
-        <button type="submit" class="apply-btn">Show stays</button>
+        <button type="submit" class="apply-btn">Search</button>
       </div>
       </div>
     </form>

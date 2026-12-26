@@ -610,7 +610,14 @@ async function onGuideClick(e) {
     sel.dispatchEvent(new Event('change', { bubbles: true }));
     guide.step = 'when';
     renderGuide();
-    return $('city-intro').querySelector('[data-action="search"]').focus();
+    $('city-intro').querySelector('[data-action="search"]').focus();
+    const area = areaOf(sel.value);
+    announce(
+      area
+        ? `Best location set to ${area.name}.`
+        : `Best location set to anywhere in ${catalog.city.name}.`
+    );
+    return;
   }
   if (t.dataset.action === 'search') return $('search-form').requestSubmit();
   if (t.dataset.action === 'dates') {
@@ -1300,11 +1307,21 @@ function setLoading(on) {
   }
 }
 
+function announce(message) {
+  const el = $('announcer');
+  if (!el) return;
+  el.textContent = '';
+  requestAnimationFrame(() => {
+    el.textContent = message;
+  });
+}
+
 function showStatus(title, text, isError) {
   const s = $('status');
   s.hidden = false;
   s.className = 'status' + (isError ? ' error' : '');
   s.innerHTML = `<div class="status-inner"><h2>${esc(title)}</h2><p>${esc(text)}</p></div>`;
+  announce(`${title}. ${text}`);
 }
 
 /* ── render ───────────────────────────────────────────────────────── */

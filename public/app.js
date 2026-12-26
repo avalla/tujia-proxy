@@ -1401,9 +1401,15 @@ function render(data) {
   $('status').hidden = true;
 
   for (const h of data.results) {
+    if (paging.seen.has(h.id)) continue;
     paging.seen.add(h.id);
     grid.appendChild(card(h));
   }
+  const strong = sum.querySelector('strong');
+  if (strong) strong.textContent = String(paging.seen.size);
+  announce(
+    `${paging.seen.size} stays shown${data.city ? ` in ${data.city.name}` : ''}.`
+  );
   syncLoadMore(data);
 }
 
@@ -1423,6 +1429,9 @@ function appendResults(data) {
   const sum = $('summary').querySelector('strong');
   if (sum) sum.textContent = String(paging.seen.size);
 
+  if (added) {
+    announce(`${added} more stays shown, ${paging.seen.size} in total.`);
+  }
   syncLoadMore(data, added);
 }
 
